@@ -11,7 +11,11 @@ class MockSchema(SchemaProtocol):
     """A mock schema implementation for testing purposes."""
 
     def __init__(self, columns: list[str]):
-        self.input_column_names = columns
+        self._input_column_names = columns
+
+    @property
+    def input_column_names(self) -> list[str]:
+        return self._input_column_names
 
     def get_type(self, column_name: str):
         return None

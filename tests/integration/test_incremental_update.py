@@ -1,14 +1,4 @@
-"""Exercise release publication with historical revisions and a real dbt test.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
-"""
+"""Exercise release publication with historical revisions and a real dbt test."""
 
 import subprocess
 from datetime import date
@@ -34,7 +24,8 @@ from ifdata import get_arguments, run_pipeline
 
 
 def test_update_revises_one_period_and_preserves_last_release(
-    tmp_path: Path, mocker: MockerFixture,
+    tmp_path: Path,
+    mocker: MockerFixture,
 ) -> None:
     """Replace one historical period and reject a failing Gold candidate.
 
@@ -42,8 +33,6 @@ def test_update_revises_one_period_and_preserves_last_release(
         tmp_path: Isolated workspace for test data and dbt files.
         mocker: Pytest mock fixture used to observe actual calls.
 
-    Returns:
-        None.
 
     Raises:
         AssertionError: The observed release does not match the scenario.
@@ -53,8 +42,7 @@ def test_update_revises_one_period_and_preserves_last_release(
     for path in (directory, project / 'models', project / 'tests'):
         path.mkdir(parents=True)
     (project / 'dbt_project.yml').write_text(
-        'name: acceptance\nprofile: acceptance\n'
-        'models:\n  acceptance:\n    +materialized: table\n',
+        'name: acceptance\nprofile: acceptance\n' 'models:\n  acceptance:\n    +materialized: table\n',
         encoding='utf-8',
     )
     (project / 'profiles.yml').write_text(
@@ -65,8 +53,7 @@ def test_update_revises_one_period_and_preserves_last_release(
         encoding='utf-8',
     )
     (project / 'models/resumo.sql').write_text(
-        'select codigo, data_base, ativo_total '
-        'from silver.main.financial_conglomerates_summary',
+        'select codigo, data_base, ativo_total ' 'from silver.main.financial_conglomerates_summary',
         encoding='utf-8',
     )
     (project / 'tests/sem_valor_rejeitado.sql').write_text(
@@ -101,7 +88,9 @@ def test_update_revises_one_period_and_preserves_last_release(
         revised = tmp_path / 'revised.csv'
         revised.write_text(header + 'A;101;03/2023;150\n', encoding='utf-8')
         publish_report(
-            revised, directory / march.stem, Config.URL,
+            revised,
+            directory / march.stem,
+            Config.URL,
             Config.SCRATCH_DIRECTORY,
         )
         run_pipeline(app.pipeline_manager, args)
@@ -112,8 +101,7 @@ def test_update_revises_one_period_and_preserves_last_release(
         assert dbt_runner.call_count == 2
         with duckdb.connect(str(published.silver), read_only=True) as conn:
             assert conn.execute(
-                'SELECT codigo, data_base, ativo_total '
-                'FROM financial_conglomerates_summary ORDER BY data_base',
+                'SELECT codigo, data_base, ativo_total ' 'FROM financial_conglomerates_summary ORDER BY data_base',
             ).fetchall() == [
                 (101, date(2023, 3, 1), 150),
                 (101, date(2023, 6, 1), 300),
@@ -137,7 +125,9 @@ def test_update_revises_one_period_and_preserves_last_release(
 
         revised.write_text(header + 'A;101;03/2023;999\n', encoding='utf-8')
         publish_report(
-            revised, directory / march.stem, Config.URL,
+            revised,
+            directory / march.stem,
+            Config.URL,
             Config.SCRATCH_DIRECTORY,
         )
         with pytest.raises(subprocess.CalledProcessError):

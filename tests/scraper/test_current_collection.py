@@ -1,12 +1,4 @@
-"""Exercise the current catalog, publication and combined CSV contract.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Exercise the current catalog, publication and combined CSV contract."""
 
 import csv
 import json
@@ -28,15 +20,14 @@ from bacen_ifdata.utilities.configurations import Config
 
 
 def test_current_export_joins_the_historical_csv_inventory(
-    tmp_path: Path, mocker: MockerFixture,
+    tmp_path: Path,
+    mocker: MockerFixture,
 ) -> None:
     """Retain both layouts, trace their rows, and use current source IDs.
 
     Args:
         tmp_path: Isolated files for the download and consolidation.
         mocker: Pytest mocking fixture.
-    Returns:
-        None.
     Raises:
         OSError: The fixtures or results cannot be read or written.
     """
@@ -50,20 +41,25 @@ def test_current_export_joins_the_historical_csv_inventory(
     directory.mkdir(parents=True)
     historical = directory / '2024-12.csv'
     historical.write_text(
-        'Instituição;Código;Data;Crédito;;\n'
-        ';;;Saldo;Provisão incorrida;\n'
-        'Banco A;001;12/2024;10,50;1,00\n',
+        'Instituição;Código;Data;Crédito;;\n' ';;;Saldo;Provisão incorrida;\n' 'Banco A;001;12/2024;10,50;1,00\n',
         encoding='utf-8',
     )
     files = [
         {'f': 'ifdata_2025_2030//202503/dados202503_1.json'},
         {'f': 'sel.json', 'sel': [{'id': 1009, 'n': scope.value}]},
-        {'f': 'trel.json', 'trel': {
-            'id': 105, 'n': report.value, 's': [{'id': 1009}],
-        }},
+        {
+            'f': 'trel.json',
+            'trel': {
+                'id': 105,
+                'n': report.value,
+                's': [{'id': 1009}],
+            },
+        },
     ]
     fetch = mocker.patch.object(
-        catalog, '_read_catalog', return_value=[{'dt': 202503, 'files': files}],
+        catalog,
+        '_read_catalog',
+        return_value=[{'dt': 202503, 'files': files}],
     )
     session = mocker.Mock()
     session.export_historical_report.return_value = (
@@ -71,10 +67,14 @@ def test_current_export_joins_the_historical_csv_inventory(
         ';;;Saldo;Provisão esperada;\n'
         'Banco A;001;03/2025;15,50;2,00\n'
         'Total;;;15,50;2,00\n'
-    ).encode('utf-8')
+    ).encode()
     run_historical_collection(
-        [(scope, report)], lambda: session,
-        period='2025-03', refresh=False, repair=False, include_current=True,
+        [(scope, report)],
+        lambda: session,
+        period='2025-03',
+        refresh=False,
+        repair=False,
+        include_current=True,
     )
     fetch.assert_called_once_with(Config.TIMEOUT, Config.CURRENT_CATALOG)
     target = session.export_historical_report.call_args.args[0]
@@ -102,25 +102,27 @@ def test_current_export_joins_the_historical_csv_inventory(
     assert raw / rows[1]['arquivo_origem'] == inputs['2025-03']
 
 
-
 def test_session_switches_portals_before_reusing_report_data(
-    tmp_path: Path, mocker: MockerFixture,
+    tmp_path: Path,
+    mocker: MockerFixture,
 ) -> None:
     """Use only the active portal's loaded data and reset on retry.
 
     Args:
         tmp_path: Isolated browser download directory.
         mocker: Pytest mocking fixture.
-    Returns:
-        None.
-    Raises:
-        None.
     """
     scope = InstitutionType.PRUDENTIAL_CONGLOMERATES
     report = ReportsPrudentialConglomerates.SUMMARY
     historical = HistoricalReport('2024-12', scope, report, 1009, 104, ())
     current = HistoricalReport(
-        '2025-03', scope, report, 1009, 121, (), Config.CURRENT_URL,
+        '2025-03',
+        scope,
+        report,
+        1009,
+        121,
+        (),
+        Config.CURRENT_URL,
     )
     browser = mocker.Mock()
     session = Session(browser, Config.URL, tmp_path)
@@ -138,7 +140,10 @@ def test_session_switches_portals_before_reusing_report_data(
         mocker.call(Config.CURRENT_URL),
         mocker.call(Config.URL),
     ]
-    assert [
-        call.kwargs['reuse']
-        for call in browser.export_historical_report.call_args_list
-    ] == [False, False, True, False, False]
+    assert [call.kwargs['reuse'] for call in browser.export_historical_report.call_args_list] == [
+        False,
+        False,
+        True,
+        False,
+        False,
+    ]

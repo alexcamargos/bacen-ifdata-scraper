@@ -1,12 +1,4 @@
-"""Verify lossless cleaning, typing and period replacement for 2025 exports.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Verify lossless cleaning, typing and period replacement for 2025 exports."""
 
 from datetime import date
 from decimal import Decimal
@@ -27,8 +19,6 @@ def test_current_pipeline_preserves_native_fields_and_replaces_only_one_period(
 
     Args:
         tmp_path: Isolated files for both report periods.
-    Returns:
-        None.
     Raises:
         OSError: A local artifact could not be read or written.
     """
@@ -51,20 +41,30 @@ def test_current_pipeline_preserves_native_fields_and_replaces_only_one_period(
                 encoding='utf-8',
             )
             clean_current_report(
-                source, cleaned, period.isoformat()[:7], root, scratch,
+                source,
+                cleaned,
+                period.isoformat()[:7],
+                root,
+                scratch,
             )
             transform_current_report(
-                cleaned, typed, institution, report, scratch,
+                cleaned,
+                typed,
+                institution,
+                report,
+                scratch,
             )
             connection.begin()
             rows = replace_current_period(
-                connection, typed, institution, report, period,
+                connection,
+                typed,
+                institution,
+                report,
+                period,
             )
             connection.commit()
             assert rows == 5
-        assert connection.sql(f'SELECT count(*) FROM {TABLE}').fetchone() == (
-            10,
-        )
+        assert connection.sql(f'SELECT count(*) FROM {TABLE}').fetchone() == (10,)
         data = connection.execute(
             f'SELECT campo_original, valor_original, valor_numerico, '
             f'formato_valor, codigo FROM {TABLE} WHERE data_base = ? '
@@ -81,9 +81,11 @@ def test_current_pipeline_preserves_native_fields_and_replaces_only_one_period(
         connection.begin()
         with pytest.raises(ValueError, match='Invalid current report'):
             replace_current_period(
-                connection, typed, institution, report, date(2025, 6, 1),
+                connection,
+                typed,
+                institution,
+                report,
+                date(2025, 6, 1),
             )
         connection.rollback()
-        assert connection.sql(f'SELECT count(*) FROM {TABLE}').fetchone() == (
-            10,
-        )
+        assert connection.sql(f'SELECT count(*) FROM {TABLE}').fetchone() == (10,)

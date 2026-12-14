@@ -1,12 +1,4 @@
-"""Test planning, reruns and recovery for historical IF.data collection.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Test planning, reruns and recovery for historical IF.data collection."""
 
 import json
 from gzip import compress
@@ -43,8 +35,6 @@ def isolated_raw(tmp_path: Path, mocker: MockerFixture) -> Path:
         mocker: Pytest mocking fixture.
     Returns:
         The test raw directory.
-    Raises:
-        None.
     """
     raw = tmp_path / 'raw'
     mocker.patch.object(Config, 'DOWNLOAD_DIRECTORY', raw)
@@ -57,20 +47,19 @@ def test_catalog_includes_first_scr_period(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Pytest mocking fixture.
-    Returns:
-        None.
-    Raises:
-        None.
     """
     report = REPORTS[SCR].PORTFOLIO_LEGAL_PERSON_ECONOMIC_ACTIVITY
     files = [
         {'f': 'ifdata/201206/dados201206_1.json'},
         {'f': 'sel201206.json', 'sel': [{'id': 1007, 'n': SCR.value}]},
-        {'f': 'trel201206_12.json', 'trel': {
-            'id': 12,
-            'n': report.value.replace('por atividade', 'por  atividade'),
-            's': [{'id': 1007}],
-        }},
+        {
+            'f': 'trel201206_12.json',
+            'trel': {
+                'id': 12,
+                'n': report.value.replace('por atividade', 'por  atividade'),
+                's': [{'id': 1007}],
+            },
+        },
     ]
     mocker.patch(
         'bacen_ifdata.scraper.catalog._read_catalog',
@@ -84,26 +73,21 @@ def test_catalog_includes_first_scr_period(mocker: MockerFixture) -> None:
 
 @pytest.mark.parametrize('encoding', ['gzip', 'identity'])
 def test_catalog_transport_decodes_response(
-    encoding: str, mocker: MockerFixture,
+    encoding: str,
+    mocker: MockerFixture,
 ) -> None:
     """Accept the same catalog with or without compressed transport.
 
     Args:
         encoding: Encoding returned by the source.
         mocker: Pytest mocking fixture.
-    Returns:
-        None.
-    Raises:
-        None.
     """
     records = [{'dt': 202412, 'files': []}]
     payload = json.dumps(records).encode()
     response = mocker.MagicMock()
     response.__enter__.return_value = response
     response.headers = {'Content-Encoding': encoding}
-    response.read.return_value = (
-        compress(payload) if encoding == 'gzip' else payload
-    )
+    response.read.return_value = compress(payload) if encoding == 'gzip' else payload
     fetch = mocker.patch.object(catalog, 'urlopen', return_value=response)
 
     assert catalog._read_catalog(5) == records
@@ -112,17 +96,14 @@ def test_catalog_transport_decodes_response(
 
 
 def test_rerun_reuses_validation_without_browser(
-    isolated_raw: Path, mocker: MockerFixture,
+    isolated_raw: Path,
+    mocker: MockerFixture,
 ) -> None:
     """Validate an existing CSV once and invalidate the cache after edits.
 
     Args:
         isolated_raw: Test raw directory.
         mocker: Pytest mocking fixture.
-    Returns:
-        None.
-    Raises:
-        None.
     """
     directory = isolated_raw / PRUDENTIAL.name.lower() / SUMMARY.name.lower()
     directory.mkdir(parents=True)
@@ -138,24 +119,33 @@ def test_rerun_reuses_validation_without_browser(
 
     for _ in range(2):
         run_historical_collection(
-            [(PRUDENTIAL, SUMMARY)], session_factory,
-            period='2024-12', refresh=False, repair=False,
+            [(PRUDENTIAL, SUMMARY)],
+            session_factory,
+            period='2024-12',
+            refresh=False,
+            repair=False,
         )
 
     validate.assert_called_once_with(original, '12/2024')
     session_factory.assert_not_called()
 
     run_historical_collection(
-        [(PRUDENTIAL, SUMMARY)], session_factory,
-        period='2024-12', refresh=False, repair=True,
+        [(PRUDENTIAL, SUMMARY)],
+        session_factory,
+        period='2024-12',
+        refresh=False,
+        repair=True,
     )
     assert validate.call_count == 2
     assert catalog.call_count == 2
 
     original.write_text(CSV.replace('101', '9999'), encoding='utf-8')
     run_historical_collection(
-        [(PRUDENTIAL, SUMMARY)], session_factory,
-        period='2024-12', refresh=False, repair=False,
+        [(PRUDENTIAL, SUMMARY)],
+        session_factory,
+        period='2024-12',
+        refresh=False,
+        repair=False,
     )
 
     assert validate.call_count == 3
@@ -163,17 +153,14 @@ def test_rerun_reuses_validation_without_browser(
 
 
 def test_failed_export_does_not_interrupt_other_reports(
-    isolated_raw: Path, mocker: MockerFixture,
+    isolated_raw: Path,
+    mocker: MockerFixture,
 ) -> None:
     """Retry an unavailable export and still commit the next valid report.
 
     Args:
         isolated_raw: Test raw directory.
         mocker: Pytest mocking fixture.
-    Returns:
-        None.
-    Raises:
-        None.
     """
     first = HistoricalReport('2024-12', PRUDENTIAL, SUMMARY, 1009, 104, ())
     second = HistoricalReport('2024-12', PRUDENTIAL, ASSETS, 1009, 111, ())
@@ -190,8 +177,11 @@ def test_failed_export_does_not_interrupt_other_reports(
 
     with pytest.raises(IfDataScraperException, match='1 pending exports'):
         run_historical_collection(
-            [(PRUDENTIAL, SUMMARY), (PRUDENTIAL, ASSETS)], lambda: session,
-            period='2024-12', refresh=False, repair=False,
+            [(PRUDENTIAL, SUMMARY), (PRUDENTIAL, ASSETS)],
+            lambda: session,
+            period='2024-12',
+            refresh=False,
+            repair=False,
         )
 
     assert session.export_historical_report.call_args_list == [
@@ -202,13 +192,16 @@ def test_failed_export_does_not_interrupt_other_reports(
     files = list(isolated_raw.rglob('report.csv'))
     assert len(files) == 1
     assert files[0].relative_to(isolated_raw).parts[:3] == (
-        'prudential_conglomerates', 'assets', '2024-12',
+        'prudential_conglomerates',
+        'assets',
+        '2024-12',
     )
     manifest = json.loads(
         files[0].with_name('metadata.json').read_text(encoding='utf-8'),
     )
     assert manifest['source_selection'] == {
-        'institution_id': 1009, 'report_id': 111,
+        'institution_id': 1009,
+        'report_id': 111,
     }
     assert manifest['sha256'] == sha256(files[0].read_bytes()).hexdigest()
 
@@ -220,10 +213,6 @@ def test_modern_period_is_rejected_before_discovery(
 
     Args:
         mocker: Pytest mocking fixture.
-    Returns:
-        None.
-    Raises:
-        None.
     """
     catalog = mocker.patch(
         'bacen_ifdata.scraper.historical_collection.historical_reports',
@@ -231,8 +220,11 @@ def test_modern_period_is_rejected_before_discovery(
     session_factory = mocker.Mock()
     with pytest.raises(ValueError, match='ends at 2024-12'):
         run_historical_collection(
-            [(PRUDENTIAL, SUMMARY)], session_factory,
-            period='2025-03', refresh=False, repair=False,
+            [(PRUDENTIAL, SUMMARY)],
+            session_factory,
+            period='2025-03',
+            refresh=False,
+            repair=False,
         )
     catalog.assert_not_called()
     session_factory.assert_not_called()

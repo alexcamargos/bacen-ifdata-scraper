@@ -1,12 +1,4 @@
-"""Check preservation and period validation for historical IF.data exports.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Check preservation and period validation for historical IF.data exports."""
 
 import csv
 from datetime import date
@@ -116,8 +108,7 @@ from bacen_ifdata.utilities.configurations import Config
         ),
         (
             InstitutionType.FINANCIAL_CONGLOMERATES_SCR,
-            ReportsFinancialConglomeratesSCR
-            .PORTFOLIO_LEGAL_PERSON_TYPE_MATURITY,
+            ReportsFinancialConglomeratesSCR.PORTFOLIO_LEGAL_PERSON_TYPE_MATURITY,
             '2012-06',
             {
                 'operacoes_com_recebiveis_vencido_a_partir_15_dias': 35,
@@ -146,32 +137,28 @@ def test_historical_measures_reach_silver(
         report: Report to transform and load.
         month: Reference month of the source export.
         columns: Silver field names and independent source CSV positions.
-    Returns:
-        None.
     Raises:
         OSError: The source export could not be opened or normalized.
     """
     directory = Config.DOWNLOAD_DIRECTORY / scope.name.lower()
     source = report_inputs(directory / report.name.lower()).get(month)
     if source is None:
-        pytest.skip(
-            f'Original IF.data export unavailable: {report.name}/{month}'
-        )
+        pytest.skip(f'Original IF.data export unavailable: {report.name}/{month}')
 
     with source.open(encoding='utf-8-sig', newline='') as stream:
         reader = csv.reader(stream, delimiter=';')
         header = next(reader)
         code_index = header.index('Código')
-        row = next(
-            row for row in reader
-            if len(row) > code_index
-            and row[code_index].replace('.', '').isdigit()
-        )
+        row = next(row for row in reader if len(row) > code_index and row[code_index].replace('.', '').isdigit())
 
     schema = SCHEMA_BY_INSTITUTION_AND_REPORT[scope][report]
     cleaned, typed = tmp_path / 'cleaned.csv', tmp_path / 'typed.csv'
     assert normalize_csv(
-        scope, report, source.name, source=source, destination=cleaned,
+        scope,
+        report,
+        source.name,
+        source=source,
+        destination=cleaned,
     )
     transformer = TransformerController(get_transformer)
     transformer.transform(cleaned, schema, scope).to_csv(typed, index=False)
@@ -181,7 +168,10 @@ def test_historical_measures_reach_silver(
         with database.transaction():
             database.create_table('report', schema)
             database.replace_period(
-                'report', typed, schema, date.fromisoformat(f'{month}-01'),
+                'report',
+                typed,
+                schema,
+                date.fromisoformat(f'{month}-01'),
                 source=source,
             )
         fields = ', '.join(columns)
@@ -204,7 +194,9 @@ def test_historical_measures_reach_silver(
     ['Outra data,101,2024-09-01\n', 'A,101,2024-12-01\nB,101,2024-12-01\n'],
 )
 def test_manual_load_rolls_back_a_bad_historical_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, invalid_rows: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    invalid_rows: str,
 ) -> None:
     """Keep the previous warehouse if a batch contains a bad period.
 
@@ -212,8 +204,6 @@ def test_manual_load_rolls_back_a_bad_historical_file(
         tmp_path: Isolated warehouse and CSV root.
         monkeypatch: Fixture used to point the loader at the test CSVs.
         invalid_rows: CSV data that violates the date or unique code rule.
-    Returns:
-        None.
     Raises:
         OSError: The fixture files cannot be created.
     """
@@ -225,10 +215,12 @@ def test_manual_load_rolls_back_a_bad_historical_file(
     monkeypatch.setattr(Config, 'TRANSFORMED_FILES_DIRECTORY', tmp_path)
     header = 'instituicao,codigo,data_base\n'
     (typed / '2024-09.csv').write_text(
-        header + 'Válido,101,2024-09-01\n', encoding='utf-8',
+        header + 'Válido,101,2024-09-01\n',
+        encoding='utf-8',
     )
     (typed / '2024-12.csv').write_text(
-        header + invalid_rows, encoding='utf-8',
+        header + invalid_rows,
+        encoding='utf-8',
     )
 
     with duckdb.connect() as connection:
@@ -237,11 +229,9 @@ def test_manual_load_rolls_back_a_bad_historical_file(
             Pipeline(TransformerController(get_transformer)),
             database_service=DatabaseService(connection=connection),
         )
-        with pytest.raises(ValueError, match='2024-12.csv.*data-base 2024-12'):
+        with pytest.raises(ValueError, match=r'2024-12\.csv.*data-base 2024-12'):
             manager.run_loader(institution.name, report.name)
-        assert connection.execute(f'SELECT codigo FROM {table}').fetchall() == [
-            (999,)
-        ]
+        assert connection.execute(f'SELECT codigo FROM {table}').fetchall() == [(999,)]
 
 
 def test_inventory_preserves_historical_and_current_periods(
@@ -255,8 +245,6 @@ def test_inventory_preserves_historical_and_current_periods(
         tmp_path: Isolated raw directory root.
         monkeypatch: Fixture used to point the inventory at the test originals.
         mocker: Fixture used to observe calls to the checksum operation.
-    Returns:
-        None.
     Raises:
         OSError: The fixture files cannot be created.
     """
@@ -268,18 +256,17 @@ def test_inventory_preserves_historical_and_current_periods(
     current.write_text('Current', encoding='utf-8')
     monkeypatch.setattr(Config, 'DOWNLOAD_DIRECTORY', tmp_path)
     checksum = mocker.patch(
-        'bacen_ifdata.updates.report_checksum', return_value='digest',
+        'bacen_ifdata.updates.report_checksum',
+        return_value='digest',
     )
 
     inputs = _inventory()
 
-    assert [
-        (entry.period, entry.current_layout, entry.source_url)
-        for entry in inputs.values()
-    ] == [
+    assert [(entry.period, entry.current_layout, entry.source_url) for entry in inputs.values()] == [
         (date(2024, 12, 1), False, Config.URL),
         (date(2025, 3, 1), True, Config.CURRENT_URL),
     ]
     assert [call.args[0] for call in checksum.call_args_list] == [
-        included, current,
+        included,
+        current,
     ]

@@ -1,12 +1,4 @@
-"""Cover content deduplication and active-version selection for local CSVs.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Cover content deduplication and active-version selection for local CSVs."""
 
 import json
 from pathlib import Path
@@ -30,15 +22,14 @@ DIRECTORY = Path('prudential_conglomerates/summary')
 
 
 def test_local_versioning_is_repeatable_and_preserves_active_selection(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Import a flat original and archive a later, different local copy.
 
     Args:
         tmp_path: Isolated archive and scratch directories.
         monkeypatch: Redirect the incremental inventory to this archive.
-    Returns:
-        None.
     Raises:
         OSError: A source or published bundle cannot be accessed.
     """
@@ -85,8 +76,6 @@ def test_local_versioning_validates_dates_and_reuses_portal_bundles(
 
     Args:
         tmp_path: Isolated archive and scratch directories.
-    Returns:
-        None.
     Raises:
         OSError: A source or published bundle cannot be accessed.
     """
@@ -97,7 +86,10 @@ def test_local_versioning_validates_dates_and_reuses_portal_bundles(
     original = directory / '2024-12.csv'
     original.write_text(CSV, encoding='utf-8')
     downloaded = publish_report(
-        original, directory / original.stem, Config.URL, scratch,
+        original,
+        directory / original.stem,
+        Config.URL,
+        scratch,
     )
     invalid = directory / '2024-09.csv'
     invalid.write_bytes(original.read_bytes())

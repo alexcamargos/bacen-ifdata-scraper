@@ -1,14 +1,4 @@
-"""Check that dbt must pass before a candidate replaces the published Gold.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
-"""
+"""Check that dbt must pass before a candidate replaces the published Gold."""
 
 import subprocess
 from pathlib import Path
@@ -22,7 +12,9 @@ from bacen_ifdata.utilities.configurations import Config
 
 @pytest.mark.parametrize('passes', [False, True])
 def test_gold_publication(
-    tmp_path: Path, mocker: MockerFixture, passes: bool,
+    tmp_path: Path,
+    mocker: MockerFixture,
+    passes: bool,
 ) -> None:
     """Preserve the current Gold on failure and publish a successful build.
 
@@ -31,8 +23,6 @@ def test_gold_publication(
         mocker: Pytest mock fixture.
         passes: Whether the simulated dbt build succeeds.
 
-    Returns:
-        None.
 
     Raises:
         AssertionError: The wrong warehouse was published.
@@ -49,7 +39,10 @@ def test_gold_publication(
     manager = PipelineManager(mocker.Mock(), database_service=mocker.Mock())
 
     def simulate_dbt(
-        args: list[str], cwd: Path, env: dict[str, str], check: bool,
+        args: list[str],
+        cwd: Path,
+        env: dict[str, str],
+        check: bool,
     ) -> None:
         """Write a candidate and optionally fail the simulated build.
 
@@ -59,8 +52,6 @@ def test_gold_publication(
             env: Environment with the staging database paths.
             check: Whether the caller expects errors to propagate.
 
-        Returns:
-            None.
 
         Raises:
             subprocess.CalledProcessError: Simulated build failure.
@@ -73,7 +64,8 @@ def test_gold_publication(
             raise subprocess.CalledProcessError(1, args)
 
     mocker.patch(
-        'bacen_ifdata.manager.subprocess.run', side_effect=simulate_dbt,
+        'bacen_ifdata.manager.subprocess.run',
+        side_effect=simulate_dbt,
     )
     if passes:
         manager.run_analytics()

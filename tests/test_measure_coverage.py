@@ -1,12 +1,4 @@
-"""Exercise field coverage classification against IF.data CSV fixtures.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Exercise field coverage classification against IF.data CSV fixtures."""
 
 from datetime import date
 from hashlib import sha256
@@ -28,15 +20,14 @@ from bacen_ifdata.utilities.configurations import Config
 
 @pytest.mark.parametrize('matching_release', [True, False])
 def test_coverage_classifies_original_values(
-    tmp_path: Path, matching_release: bool,
+    tmp_path: Path,
+    matching_release: bool,
 ) -> None:
     """Distinguish absent fields, null source values and mismatched counts.
 
     Args:
         tmp_path: Directory for the report fixture.
         matching_release: Whether Silver contains the exact Bronze input.
-    Returns:
-        None.
     Raises:
         OSError: The fixture cannot be written or read.
     """
@@ -47,28 +38,39 @@ def test_coverage_classifies_original_values(
         'Banco A;101;12/2024;1.000;NI;20;15,9;1.000;*\n'
         'Banco B;102;12/2024;2.000;NI%;40;30;2.000;2\n'
         'Total consolidado;;;3.000;;60;45,9;3.000;2\n'
-    ).encode('utf-8')
+    ).encode()
     source.write_bytes(original)
     entry = RawInput(
         InstitutionType.FINANCIAL_CONGLOMERATES,
         ReportsFinancialConglomerates.SUMMARY,
-        date(2024, 12, 1), source, sha256(original).hexdigest(),
-        Config.URL, None,
+        date(2024, 12, 1),
+        source,
+        sha256(original).hexdigest(),
+        Config.URL,
+        None,
     )
     measures = {
-        'ativo_total': 2, 'lucro_liquido': 0, 'captacoes': 1,
-        'patrimonio_liquido': 0, 'carteira_de_credito_classificada': None,
+        'ativo_total': 2,
+        'lucro_liquido': 0,
+        'captacoes': 1,
+        'patrimonio_liquido': 0,
+        'carteira_de_credito_classificada': None,
         'numero_de_agencias': 1,
     }
-    rows = list(_compare_export(
-        entry, FINANCIAL_CONGLOMERATE_SUMMARY_SCHEMA, list(measures),
-        TransformerController(get_transformer),
-        measures if matching_release else None,
-    ))
+    rows = list(
+        _compare_export(
+            entry,
+            FINANCIAL_CONGLOMERATE_SUMMARY_SCHEMA,
+            list(measures),
+            TransformerController(get_transformer),
+            measures if matching_release else None,
+        )
+    )
 
     statuses = {row['medida']: row['situacao'] for row in rows}
     expected = {
-        'ativo_total': 'coberta', 'lucro_liquido': 'sem_valores_na_origem',
+        'ativo_total': 'coberta',
+        'lucro_liquido': 'sem_valores_na_origem',
         'captacoes': 'contagem_divergente',
         'patrimonio_liquido': 'sem_cabecalho_mapeado',
         'carteira_de_credito_classificada': 'medida_ausente_na_silver',

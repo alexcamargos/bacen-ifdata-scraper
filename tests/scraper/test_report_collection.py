@@ -1,14 +1,4 @@
-"""Verify that collection rejects a CSV from another reference period.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
-"""
+"""Verify that collection rejects a CSV from another reference period."""
 
 import json
 from hashlib import sha256
@@ -30,7 +20,8 @@ from bacen_ifdata.utilities.configurations import Config
 
 
 def test_wrong_period_never_reaches_raw(
-    tmp_path: Path, mocker: MockerFixture,
+    tmp_path: Path,
+    mocker: MockerFixture,
 ) -> None:
     """Reject the June export collected for March.
 
@@ -38,21 +29,16 @@ def test_wrong_period_never_reaches_raw(
         tmp_path: Temporary workspace for files.
         mocker: Pytest mock fixture.
 
-    Returns:
-        None.
 
     Raises:
         AssertionError: If collection accepts the wrong period.
     """
     raw = tmp_path / 'raw'
     mocker.patch.object(Config, 'DOWNLOAD_DIRECTORY', raw)
-    mocker.patch.object(
-        Config, 'SCRATCH_DIRECTORY', tmp_path, create=True
-    )
+    mocker.patch.object(Config, 'SCRATCH_DIRECTORY', tmp_path, create=True)
     downloaded = tmp_path / 'dados.csv'
     downloaded.write_text(
-        'Instituição;Código;Data;Ativo Total\n'
-        'ITAU;10069;06/2023;1\n',
+        'Instituição;Código;Data;Ativo Total\n' 'ITAU;10069;06/2023;1\n',
         encoding='utf-8-sig',
     )
     session = mocker.Mock()
@@ -72,17 +58,13 @@ def test_mixed_periods_are_rejected(tmp_path: Path) -> None:
     Args:
         tmp_path: Temporary workspace for the original.
 
-    Returns:
-        None.
 
     Raises:
         AssertionError: If the mixed file is accepted.
     """
     source = tmp_path / 'mixed.csv'
     source.write_text(
-        'Instituição;Código;Data;Ativo Total\n'
-        'BB;49906;03/2023;1\n'
-        'ITAU;10069;06/2023;2\n',
+        'Instituição;Código;Data;Ativo Total\n' 'BB;49906;03/2023;1\n' 'ITAU;10069;06/2023;2\n',
         encoding='utf-8-sig',
     )
 
@@ -91,7 +73,8 @@ def test_mixed_periods_are_rejected(tmp_path: Path) -> None:
 
 
 def test_recollection_preserves_original_and_is_idempotent(
-    tmp_path: Path, mocker: MockerFixture,
+    tmp_path: Path,
+    mocker: MockerFixture,
 ) -> None:
     """Publish a corrected original once and preserve the legacy bytes.
 
@@ -99,8 +82,6 @@ def test_recollection_preserves_original_and_is_idempotent(
         tmp_path: Temporary workspace for files.
         mocker: Pytest mock fixture.
 
-    Returns:
-        None.
 
     Raises:
         AssertionError: If the version or provenance is lost.
@@ -116,11 +97,13 @@ def test_recollection_preserves_original_and_is_idempotent(
     downloaded = tmp_path / 'dados.csv'
     header = 'Instituição;Código;Data;Ativo Total\n'
     original.write_text(
-        header + 'ITAU;10069;06/2023;1\n', encoding='utf-8-sig',
+        header + 'ITAU;10069;06/2023;1\n',
+        encoding='utf-8-sig',
     )
     original_bytes = original.read_bytes()
     downloaded.write_text(
-        header + 'ITAU;10069;03/2023;1\n', encoding='utf-8-sig',
+        header + 'ITAU;10069;03/2023;1\n',
+        encoding='utf-8-sig',
     )
     session = mocker.Mock()
     session.download_reports.return_value = downloaded
@@ -133,15 +116,14 @@ def test_recollection_preserves_original_and_is_idempotent(
     selected = report_inputs(directory)['2023-03']
     assert selected != original
     assert selected.read_bytes() == downloaded.read_bytes()
-    metadata = json.loads(
-        selected.with_name('metadata.json').read_text(encoding='utf-8')
-    )
+    metadata = json.loads(selected.with_name('metadata.json').read_text(encoding='utf-8'))
     assert metadata['sha256'] == sha256(selected.read_bytes()).hexdigest()
     assert metadata['source_url'] == Config.URL
 
 
 def test_locked_export_is_retried(
-    tmp_path: Path, mocker: MockerFixture,
+    tmp_path: Path,
+    mocker: MockerFixture,
 ) -> None:
     """Wait for release when Firefox still holds a completed-looking CSV.
 
@@ -149,8 +131,6 @@ def test_locked_export_is_retried(
         tmp_path: Temporary download directory.
         mocker: Pytest mock fixture.
 
-    Returns:
-        None.
 
     Raises:
         AssertionError: If the locked export is lost.
@@ -181,7 +161,10 @@ def test_locked_export_is_retried(
         return rename(path, target)
 
     mocker.patch.object(
-        Path, 'rename', autospec=True, side_effect=release_after_retry,
+        Path,
+        'rename',
+        autospec=True,
+        side_effect=release_after_retry,
     )
 
     move_completed_download(source, destination, timeout=3)
@@ -192,7 +175,10 @@ def test_locked_export_is_retried(
 
 @pytest.mark.parametrize('value, versioned', [(100, False), (200, True)])
 def test_refresh_versions_only_changed_bytes(
-    tmp_path: Path, mocker: MockerFixture, value: int, versioned: bool,
+    tmp_path: Path,
+    mocker: MockerFixture,
+    value: int,
+    versioned: bool,
 ) -> None:
     """Refresh a valid month and save a new version only for changed bytes.
 
@@ -202,8 +188,6 @@ def test_refresh_versions_only_changed_bytes(
         value: Asset value returned by the simulated portal.
         versioned: Whether the response differs from the prior export.
 
-    Returns:
-        None.
 
     Raises:
         AssertionError: A refresh lost an original or published a duplicate.
@@ -219,11 +203,13 @@ def test_refresh_versions_only_changed_bytes(
     download = tmp_path / 'dados.csv'
     header = 'Instituição;Código;Data;Ativo Total\n'
     original.write_text(
-        header + 'A;101;03/2023;100\n', encoding='utf-8',
+        header + 'A;101;03/2023;100\n',
+        encoding='utf-8',
     )
     original_bytes = original.read_bytes()
     download.write_text(
-        header + f'A;101;03/2023;{value}\n', encoding='utf-8',
+        header + f'A;101;03/2023;{value}\n',
+        encoding='utf-8',
     )
     session = mocker.Mock()
     session.download_reports.return_value = download
