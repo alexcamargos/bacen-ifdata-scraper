@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: liabilities.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -28,7 +9,7 @@ Author: Alexsander Lopes Camargos
 License: MIT
 """
 
-from typing import Any, Final
+from typing import Any, ClassVar
 
 from bacen_ifdata.data_transformer.schemas.base_schema import BaseSchema
 
@@ -39,7 +20,7 @@ class IndividualInstitutionLiabilitiesSchema(BaseSchema):
     de instituições individuais, enriquecido com metadados do dicionário de dados.
     """
 
-    SCHEMA_DEFINITION: Final[dict[str, dict[str, Any]]] = {
+    SCHEMA_DEFINITION: ClassVar[dict[str, dict[str, Any]]] = {
         'instituicao': {
             'description': 'Nome da instituição no cadastro do Banco Central.',
             'type': 'text',
@@ -177,7 +158,10 @@ class IndividualInstitutionLiabilitiesSchema(BaseSchema):
         'conta_de_pagamento_pre_paga': {
             'description': 'Conta de Pagamento Pré-Paga.',
             'type': 'numeric',
-            'raw_csv_header': ['Captações - Conta de Pagamento Pré-Paga (a5)', 'Captações - Conta de Pagamento Pré-Paga (a4)'],
+            'raw_csv_header': [
+                'Captações - Conta de Pagamento Pré-Paga (a5)',
+                'Captações - Conta de Pagamento Pré-Paga (a4)',
+            ],
         },
         'depositos_outros': {
             'description': (

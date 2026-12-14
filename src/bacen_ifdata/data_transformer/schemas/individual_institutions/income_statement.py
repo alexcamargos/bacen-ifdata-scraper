@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: income_statement.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -28,7 +9,7 @@ Author: Alexsander Lopes Camargos
 License: MIT
 """
 
-from typing import Any, Final
+from typing import Any, ClassVar
 
 from bacen_ifdata.data_transformer.schemas.base_schema import BaseSchema
 
@@ -39,7 +20,7 @@ class IndividualInstitutionIncomeStatementSchema(BaseSchema):
     de instituições individuais, enriquecido com metadados do dicionário de dados.
     """
 
-    SCHEMA_DEFINITION: Final[dict[str, dict[str, Any]]] = {
+    SCHEMA_DEFINITION: ClassVar[dict[str, dict[str, Any]]] = {
         'instituicao': {
             'description': 'Nome da instituição no cadastro do Banco Central.',
             'type': 'text',
@@ -157,7 +138,10 @@ class IndividualInstitutionIncomeStatementSchema(BaseSchema):
         'rendas_operacoes_de_credito': {
             'description': 'Rendas de Operações de Crédito.',
             'type': 'numeric',
-            'raw_csv_header': ['Resultado de Intermediação Financeira', 'Resultado de Intermediação Financeira - Rendas de Operações de Crédito (a1)'],
+            'raw_csv_header': [
+                'Resultado de Intermediação Financeira',
+                'Resultado de Intermediação Financeira - Rendas de Operações de Crédito (a1)',
+            ],
         },
         'rendas_operacoes_de_arrendamento_mercantil': {
             'description': 'Rendas de Operações de Arrendamento Mercantil.',
@@ -238,7 +222,10 @@ class IndividualInstitutionIncomeStatementSchema(BaseSchema):
         'rendas_prestacao_servicos': {
             'description': 'Rendas de Prestação de Serviços.',
             'type': 'numeric',
-            'raw_csv_header': ['Outras Receitas/Despesas Operacionais', 'Outras Receitas/Despesas Operacionais - Rendas de Prestação de Serviços (d1)'],
+            'raw_csv_header': [
+                'Outras Receitas/Despesas Operacionais',
+                'Outras Receitas/Despesas Operacionais - Rendas de Prestação de Serviços (d1)',
+            ],
         },
         'rendas_tarifas_bancarias': {
             'description': 'Rendas de Tarifas Bancárias.',
