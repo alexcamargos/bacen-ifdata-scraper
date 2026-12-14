@@ -14,7 +14,7 @@ from pathlib import Path
 import duckdb as db
 from loguru import logger
 
-from bacen_ifdata.data_transformer.schemas.base_schema import BaseSchema
+from bacen_ifdata.data_transformer.schemas.interfaces import SchemaProtocol
 from bacen_ifdata.utilities.configurations import Config
 
 
@@ -79,8 +79,11 @@ class DatabaseService:
             return next(csv.reader(file), [])
 
     def _build_insert_query(
-        self, table_name: str, csv_path: Path, columns: list[str],
-        schema: BaseSchema,
+        self,
+        table_name: str,
+        csv_path: Path,
+        columns: list[str],
+        schema: SchemaProtocol,
     ) -> str:
         """Builds the DuckDB INSERT query with explicit column types.
 
@@ -92,9 +95,6 @@ class DatabaseService:
 
         Returns:
             str: The SQL query string.
-
-        Raises:
-            None.
         """
 
         columns_struct = []
@@ -163,14 +163,10 @@ class DatabaseService:
     def transaction(self) -> Iterator[db.DuckDBPyConnection]:
         """Commit the enclosed mutations together or roll them back.
 
-        Args:
-            None.
 
         Yields:
             The connection participating in the transaction.
 
-        Returns:
-            None.
 
         Raises:
             db.Error: DuckDB cannot execute a transaction operation.
@@ -223,15 +219,13 @@ class DatabaseService:
             logger.error(f"Error dropping table '{table_name}': {error}")
             raise
 
-    def create_table(self, table_name: str, schema: BaseSchema) -> None:
+    def create_table(self, table_name: str, schema: SchemaProtocol) -> None:
         """Create a table in the database if it does not exist.
 
         Args:
             table_name (str): The name of the table to create.
             schema (BaseSchema): The schema definition for the table.
 
-        Returns:
-            None.
 
         Raises:
             db.Error: DuckDB cannot create or annotate the table.
@@ -247,13 +241,8 @@ class DatabaseService:
             # Sanitize column name to avoid SQL injection or syntax errors
             # Assuming column names are already relatively safe, but quoting is good practice.
             safe_column_name = f'"{column_name}"'
-            constraint = (
-                ' NOT NULL' if column_name in schema.required_input_columns
-                else ''
-            )
-            columns_definitions.append(
-                f'{safe_column_name} {duckdb_type}{constraint}'
-            )
+            constraint = ' NOT NULL' if column_name in schema.required_input_columns else ''
+            columns_definitions.append(f'{safe_column_name} {duckdb_type}{constraint}')
 
             description = schema.get_description(column_name)
             if description:
@@ -275,7 +264,7 @@ class DatabaseService:
             logger.error(f"Error creating table '{table_name}': {error}")
             raise
 
-    def insert_data(self, table_name: str, csv_path: Path, schema: BaseSchema) -> None:
+    def insert_data(self, table_name: str, csv_path: Path, schema: SchemaProtocol) -> None:
         """Insert data from a CSV file into the specified table.
 
         Uses DuckDB's read_csv with explicit column types to avoid sniffing errors.
@@ -285,8 +274,6 @@ class DatabaseService:
             csv_path (Path): The path to the CSV file.
             schema (BaseSchema): The schema defining column types.
 
-        Returns:
-            None.
 
         Raises:
             ValueError: A required CSV column is missing or repeated.
@@ -301,10 +288,7 @@ class DatabaseService:
             schema.validate_required_columns(raw_columns, csv_path)
 
             # DuckDB binds explicit CSV types by position.
-            common_columns = [
-                column for column in raw_columns
-                if column in schema.column_names
-            ]
+            common_columns = [column for column in raw_columns if column in schema.column_names]
 
             if not common_columns:
                 logger.warning(f"No matching columns found between schema and '{csv_path.name}'. Skipping.")
@@ -323,7 +307,7 @@ class DatabaseService:
         self,
         table: str,
         csv_path: Path,
-        schema: BaseSchema,
+        schema: SchemaProtocol,
         period: date,
         *,
         source: Path,
@@ -347,13 +331,10 @@ class DatabaseService:
             db.Error: DuckDB cannot stage or replace the data.
         """
         connection = self.connection
-        connection.execute(
-            f'CREATE TEMP TABLE ifdata_input AS SELECT * FROM {table} LIMIT 0'
-        )
+        connection.execute(f'CREATE TEMP TABLE ifdata_input AS SELECT * FROM {table} LIMIT 0')
         self.insert_data('ifdata_input', csv_path, schema)
         rows, codes, dated = connection.execute(
-            'SELECT count(*), count(DISTINCT codigo), '
-            'count(*) FILTER (WHERE data_base = ?) FROM ifdata_input',
+            'SELECT count(*), count(DISTINCT codigo), ' 'count(*) FILTER (WHERE data_base = ?) FROM ifdata_input',
             [period],
         ).fetchone()
         if not rows or rows != codes or rows != dated:
@@ -362,9 +343,7 @@ class DatabaseService:
                 f'{period:%Y-%m}. Found {rows} rows, {codes} distinct codes '
                 f'and {dated} rows for the expected month.'
             )
-        connection.execute(
-            f'DELETE FROM {table} WHERE data_base = ?', [period]
-        )
+        connection.execute(f'DELETE FROM {table} WHERE data_base = ?', [period])
         connection.execute(f'INSERT INTO {table} SELECT * FROM ifdata_input')
         connection.execute('DROP TABLE ifdata_input')
         return rows

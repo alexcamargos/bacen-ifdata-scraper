@@ -1,12 +1,4 @@
-"""Store current-layout observations in the DuckDB Silver warehouse.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Store current-layout observations in the DuckDB Silver warehouse."""
 
 from datetime import date
 from pathlib import Path
@@ -17,8 +9,11 @@ TABLE = 'ifdata_2025_campos'
 
 
 def replace_current_period(
-    connection: DuckDBPyConnection, source: Path, institution: str,
-    report: str, period: date,
+    connection: DuckDBPyConnection,
+    source: Path,
+    institution: str,
+    report: str,
+    period: date,
 ) -> int:
     """Replace one complete current-layout partition in an open transaction.
 
@@ -34,7 +29,8 @@ def replace_current_period(
         ValueError: The typed report is empty or has a different scope or date.
         duckdb.Error: The partition could not be replaced.
     """
-    connection.execute(f'''
+    connection.execute(
+        f'''
         CREATE TABLE IF NOT EXISTS {TABLE} (
             escopo VARCHAR NOT NULL, relatorio VARCHAR NOT NULL,
             data_base DATE NOT NULL, linha BIGINT NOT NULL,
@@ -44,7 +40,8 @@ def replace_current_period(
             valor_numerico DECIMAL(38,8), formato_valor VARCHAR,
             arquivo_origem VARCHAR NOT NULL
         )
-    ''')
+    '''
+    )
     count, matching = connection.execute(
         '''
         SELECT count(*), count(*) FILTER (
@@ -56,8 +53,7 @@ def replace_current_period(
     if not count or count != matching:
         raise ValueError(f'Invalid current report partition: {source}')
     connection.execute(
-        f'DELETE FROM {TABLE} WHERE escopo = ? AND relatorio = ? '
-        'AND data_base = ?',
+        f'DELETE FROM {TABLE} WHERE escopo = ? AND relatorio = ? ' 'AND data_base = ?',
         [institution, report, period],
     )
     connection.execute(

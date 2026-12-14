@@ -8,7 +8,7 @@ import duckdb as db
 from loguru import logger
 
 from bacen_ifdata.data_loader.storage import DatabaseService
-from bacen_ifdata.data_transformer.schemas.base_schema import BaseSchema
+from bacen_ifdata.data_transformer.schemas.interfaces import SchemaProtocol
 from bacen_ifdata.scraper.institutions import InstitutionType as Institutions
 
 
@@ -35,7 +35,7 @@ class LoaderController:
         institution: Institutions,
         report: StrEnum,
         input_data: Path,
-        schema: BaseSchema,
+        schema: SchemaProtocol,
         *,
         period: date | None = None,
     ) -> None:
@@ -45,12 +45,9 @@ class LoaderController:
             institution (Institutions): The institution of the report.
             report (StrEnum): The report type.
             input_data (Path): The path to the CSV file to be loaded.
-            schema (BaseSchema): The schema to be used for the table.
+            schema (SchemaProtocol): The schema to be used for the table.
             period: Reference month to validate and replace inside the
                 supplied database service's transaction, when given.
-
-        Returns:
-            None.
 
         Raises:
             ValueError: The input violates the report schema or period.
@@ -70,12 +67,14 @@ class LoaderController:
 
             # Insert the data
             if period is None:
-                self._database_service.insert_data(
-                    table_name, input_data, schema
-                )
+                self._database_service.insert_data(table_name, input_data, schema)
             else:
                 self._database_service.replace_period(
-                    table_name, input_data, schema, period, source=input_data,
+                    table_name,
+                    input_data,
+                    schema,
+                    period,
+                    source=input_data,
                 )
 
             logger.info(f'Successfully loaded {institution.name} - {report.name}.')
