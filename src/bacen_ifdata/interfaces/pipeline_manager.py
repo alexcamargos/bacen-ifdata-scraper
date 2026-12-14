@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: pipeline_manager.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Pipeline Manager Protocol for Bacen IF.data
 
@@ -53,23 +34,21 @@ class PipelineManagerProtocol(Protocol):
             repair_raw: Limit collection to invalid originals already on disk.
             refresh: Download the selected month even if it is valid locally.
 
-        Returns:
-            None.
 
         Raises:
             IfDataScraperException: A requested export is invalid.
         """
 
     def run_csv_consolidation(
-        self, institution: str | None = None, report: str | None = None,
+        self,
+        institution: str | None = None,
+        report: str | None = None,
     ) -> None:
         """Consolidate local originals into one CSV per scope and report.
 
         Args:
             institution: Optional institutional scope.
             report: Optional report name.
-        Returns:
-            None.
         Raises:
             IfDataScraperException: An original failed validation.
             OSError: A consolidated CSV could not be published.
@@ -91,11 +70,7 @@ class PipelineManagerProtocol(Protocol):
     def run_update(self) -> None:
         """Process changed inputs and publish the validated warehouse pair.
 
-        Args:
-            None.
 
-        Returns:
-            None.
 
         Raises:
             ValueError: An input is missing or invalid.

@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: application.py
-#  Version: 0.0.2
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Application Factory for Bacen IF.data
 
@@ -27,6 +8,7 @@ of all dependencies required to run the IF.data pipeline.
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import TracebackType
+from typing import Literal
 
 from loguru import logger
 
@@ -99,7 +81,7 @@ class Application:
         exc_type: type[BaseException] | None,
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
-    ) -> bool:
+    ) -> Literal[False]:
         """Cleanup resources on exit.
 
         Args:
@@ -128,8 +110,6 @@ class Application:
     def _initialize_session(self) -> SessionProtocol:
         """Initialize the browser and session on demand.
 
-        Args:
-            None.
 
         Returns:
             The initialized Session instance.
@@ -175,7 +155,7 @@ class Application:
             RuntimeError: If accessed outside of context manager.
         """
 
-        if not self._is_initialized:
+        if not self._is_initialized or self._pipeline_manager is None:
             raise RuntimeError('Application must be used as a context manager.')
 
         return self._pipeline_manager
