@@ -14,7 +14,8 @@ dataset:
     total_quarters: 106
     id_data_format: 'YYYYMMDD (inteiro, sempre dia 01 do mês de fechamento do trimestre: 03, 06, 09, 12)'
   units:
-    monetary_values: R$ mil (milhares de reais)
+    monetary_values: R$ mil (milhares de reais — contábil, prudencial e crédito)
+    foreign_exchange_values: US$ mil (milhares de dólares americanos — exclusivo de fato_movimentacao_cambio)
     ratios_and_rates_historical_2000_2024: 'fração decimal (ex.: 0.1651 = 16,51%)'
     ratios_and_rates_current_2025_plus: 'pontos percentuais em fato_ifdata_2025_campos quando formato_valor = ''percentual''
       (ex.: 16.51 = 16,51%)'
@@ -50,6 +51,8 @@ guardrails:
 - id: prefer_views_when_available
   rule: Prefira view_resumo_financeiro_relatorios, view_balanco_patrimonial_relatorios, view_dre_relatorios e view_instituicoes_historico_nomes
     para evitar erros de join.
+- id: fx_in_usd_thousands
+  rule: Os valores financeiros (*_valor) de fato_movimentacao_cambio estão em milhares de dólares americanos (US$ mil), e não em R$ mil.
 institution_scopes:
 - tipo_instituicao: Conglomerado Financeiro
   tipo_relatorio_bcb: Conglomerados Financeiros e Instituições Independentes
@@ -129,9 +132,10 @@ views:
       description: Classe da instituição.
     - name: data_base
       type: DATE
-      description: 'Ativo: (a) Disponibilidades'
+      description: Data-base de referência.
     - name: disponibilidades
       type: DOUBLE
+      description: 'Ativo: (a) Disponibilidades'
     - name: aplicacoes_interfinanceiras_liquidez
       type: DOUBLE
       description: 'Ativo: (b) Aplicações Interfinanceiras de Liquidez'
@@ -1030,7 +1034,11 @@ facts:
       2025+)
     grain: 1 linha por escopo, relatório, data-base, linha da instituição e coluna publicada (formato longo 2025+)
     primary_key:
-    - id_data
+    - escopo
+    - relatorio
+    - data_base
+    - linha
+    - ordem_coluna
     coverage_by_scope:
       prudential_conglomerates (14 relatórios): 20250301..20260601
       financial_conglomerates (4 relatórios): 20250301..20260601
@@ -1516,7 +1524,7 @@ dimensions:
     columns:
     - name: id_instituicao
       type: VARCHAR
-      description: Chave primária substituta (Surrogate Key) gerada via MD5 do código da instituição.
+      description: Chave primária substituta (Surrogate Key) gerada via MD5 de codigo_origem + tipo_instituicao.
     - name: codigo_origem
       type: BIGINT
       description: Código original da instituição no Bacen.
