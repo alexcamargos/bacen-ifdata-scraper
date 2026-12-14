@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: __init__.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -54,12 +35,12 @@ from bacen_ifdata.data_transformer.schemas.financial_conglomerates_scr.portfolio
 )
 
 __all__ = [
+    'FinancialConglomerateSCRPortfolioGeographicRegionSchema',
+    'FinancialConglomerateSCRPortfolioIndexerSchema',
     'FinancialConglomerateSCRPortfolioIndividualsTypeMaturitySchema',
-    'FinancialConglomerateSCRPortfolioLegalPersonTypeMaturitySchema',
-    'FinancialConglomerateSCRPortfolioLegalPersonEconomicActivitySchema',
     'FinancialConglomerateSCRPortfolioLegalPersonBusinessSizeSchema',
+    'FinancialConglomerateSCRPortfolioLegalPersonEconomicActivitySchema',
+    'FinancialConglomerateSCRPortfolioLegalPersonTypeMaturitySchema',
     'FinancialConglomerateSCRPortfolioNumberClientsOperationsSchema',
     'FinancialConglomerateSCRPortfolioRiskLevelSchema',
-    'FinancialConglomerateSCRPortfolioIndexerSchema',
-    'FinancialConglomerateSCRPortfolioGeographicRegionSchema',
 ]

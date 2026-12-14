@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: portfolio_legal_person_type_maturity.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -28,7 +9,7 @@ Author: Alexsander Lopes Camargos
 License: MIT
 """
 
-from typing import Any, Final
+from typing import Any, ClassVar
 
 from bacen_ifdata.data_transformer.schemas.base_schema import BaseSchema
 
@@ -40,7 +21,7 @@ class FinancialConglomerateSCRPortfolioLegalPersonTypeMaturitySchema(BaseSchema)
     instituições financeiras independentes (SCR), enriquecido com metadados do dicionário de dados.
     """
 
-    SCHEMA_DEFINITION: Final[dict[str, dict[str, Any]]] = {
+    SCHEMA_DEFINITION: ClassVar[dict[str, dict[str, Any]]] = {
         'instituicao': {
             'description': 'Nome da instituição.',
             'type': 'text',
@@ -315,50 +296,32 @@ class FinancialConglomerateSCRPortfolioLegalPersonTypeMaturitySchema(BaseSchema)
         'operacoes_com_recebiveis_a_vencer_ate_90_dias': {
             'description': 'Operações com Recebíveis - Operações a vencer em até 90 dias ou vencidas há, no máximo, 14 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Operações com Recebíveis'
-                ' - A Vencer em até 90 Dias'
-            ),
+            'raw_csv_header': ('Operações com Recebíveis' ' - A Vencer em até 90 Dias'),
         },
         'operacoes_com_recebiveis_a_vencer_de_91_ate_360_dias': {
             'description': 'Operações com Recebíveis - Operações a vencer entre 91 a 360 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Operações com Recebíveis'
-                ' - A Vencer Entre 91 a 360 Dias'
-            ),
+            'raw_csv_header': ('Operações com Recebíveis' ' - A Vencer Entre 91 a 360 Dias'),
         },
         'operacoes_com_recebiveis_a_vencer_de_361_ate_1080_dias': {
             'description': 'Operações com Recebíveis - Operações a vencer entre 361 a 1080 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Operações com Recebíveis'
-                ' - A Vencer Entre 361 a 1080 Dias'
-            ),
+            'raw_csv_header': ('Operações com Recebíveis' ' - A Vencer Entre 361 a 1080 Dias'),
         },
         'operacoes_com_recebiveis_a_vencer_de_1081_ate_1800_dias': {
             'description': 'Operações com Recebíveis - Operações a vencer entre 1081 a 1800 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Operações com Recebíveis'
-                ' - A Vencer Entre 1081 a 1800 Dias'
-            ),
+            'raw_csv_header': ('Operações com Recebíveis' ' - A Vencer Entre 1081 a 1800 Dias'),
         },
         'operacoes_com_recebiveis_a_vencer_de_1801_ate_5400_dias': {
             'description': 'Operações com Recebíveis - Operações a vencer entre 1801 a 5400 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Operações com Recebíveis'
-                ' - A Vencer Entre 1801 a 5400 Dias'
-            ),
+            'raw_csv_header': ('Operações com Recebíveis' ' - A Vencer Entre 1801 a 5400 Dias'),
         },
         'operacoes_com_recebiveis_a_vencer_acima_5400_dias': {
             'description': 'Operações com Recebíveis - Operações a vencer acima de 5400 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Operações com Recebíveis'
-                ' - A vencer Acima de 5400 Dias'
-            ),
+            'raw_csv_header': ('Operações com Recebíveis' ' - A vencer Acima de 5400 Dias'),
         },
         'operacoes_com_recebiveis_total': {
             'description': 'Operações com Recebíveis - Total do grupo.',
@@ -379,42 +342,27 @@ class FinancialConglomerateSCRPortfolioLegalPersonTypeMaturitySchema(BaseSchema)
         'comercio_exterior_a_vencer_de_91_ate_360_dias': {
             'description': 'Comércio Exterior - Operações a vencer entre 91 a 360 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Comércio Exterior'
-                ' - A Vencer Entre 91 a 360 Dias'
-            ),
+            'raw_csv_header': ('Comércio Exterior' ' - A Vencer Entre 91 a 360 Dias'),
         },
         'comercio_exterior_a_vencer_de_361_ate_1080_dias': {
             'description': 'Comércio Exterior - Operações a vencer entre 361 a 1080 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Comércio Exterior'
-                ' - A Vencer Entre 361 a 1080 Dias'
-            ),
+            'raw_csv_header': ('Comércio Exterior' ' - A Vencer Entre 361 a 1080 Dias'),
         },
         'comercio_exterior_a_vencer_de_1081_ate_1800_dias': {
             'description': 'Comércio Exterior - Operações a vencer entre 1081 a 1800 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Comércio Exterior'
-                ' - A Vencer Entre 1081 a 1800 Dias'
-            ),
+            'raw_csv_header': ('Comércio Exterior' ' - A Vencer Entre 1081 a 1800 Dias'),
         },
         'comercio_exterior_a_vencer_de_1801_ate_5400_dias': {
             'description': 'Comércio Exterior - Operações a vencer entre 1801 a 5400 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Comércio Exterior'
-                ' - A Vencer Entre 1801 a 5400 Dias'
-            ),
+            'raw_csv_header': ('Comércio Exterior' ' - A Vencer Entre 1801 a 5400 Dias'),
         },
         'comercio_exterior_a_vencer_acima_5400_dias': {
             'description': 'Comércio Exterior - Operações a vencer acima de 5400 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Comércio Exterior'
-                ' - A vencer Acima de 5400 Dias'
-            ),
+            'raw_csv_header': ('Comércio Exterior' ' - A vencer Acima de 5400 Dias'),
         },
         'comercio_exterior_total': {
             'description': 'Comércio Exterior - Total do grupo.',
@@ -440,26 +388,17 @@ class FinancialConglomerateSCRPortfolioLegalPersonTypeMaturitySchema(BaseSchema)
         'outros_creditos_a_vencer_de_361_ate_1080_dias': {
             'description': 'Outros Créditos - Operações a vencer entre 361 a 1080 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Outros Créditos'
-                ' - A Vencer Entre 361 a 1080 Dias'
-            ),
+            'raw_csv_header': ('Outros Créditos' ' - A Vencer Entre 361 a 1080 Dias'),
         },
         'outros_creditos_a_vencer_de_1081_ate_1800_dias': {
             'description': 'Outros Créditos - Operações a vencer entre 1081 a 1800 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Outros Créditos'
-                ' - A Vencer Entre 1081 a 1800 Dias'
-            ),
+            'raw_csv_header': ('Outros Créditos' ' - A Vencer Entre 1081 a 1800 Dias'),
         },
         'outros_creditos_a_vencer_de_1801_ate_5400_dias': {
             'description': 'Outros Créditos - Operações a vencer entre 1801 a 5400 dias.',
             'type': 'numeric',
-            'raw_csv_header': (
-                'Outros Créditos'
-                ' - A Vencer Entre 1801 a 5400 Dias'
-            ),
+            'raw_csv_header': ('Outros Créditos' ' - A Vencer Entre 1801 a 5400 Dias'),
         },
         'outros_creditos_a_vencer_acima_5400_dias': {
             'description': 'Outros Créditos - Operações a vencer acima de 5400 dias.',
