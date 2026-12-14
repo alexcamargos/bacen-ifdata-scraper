@@ -1,0 +1,20 @@
+minimum_pre_commit_version: '4.4.0'
+default_install_hook_types: [pre-push]
+default_stages: [pre-push]
+
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: Ruff
+        entry: uv run --locked ruff check .
+        language: unsupported
+        pass_filenames: false
+        always_run: true
+
+      - id: pytest
+        name: Pytest
+        entry: uv run --locked pytest
+        language: unsupported
+        pass_filenames: false
+        always_run: true
