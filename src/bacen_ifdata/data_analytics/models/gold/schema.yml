@@ -5,8 +5,8 @@ models:
     Financeiros e Instituições Independentes.
   columns:
   - name: id_instituicao
-    description: Chave primária substituta (Surrogate Key) gerada via MD5 do código
-      da instituição.
+    description: Chave primária substituta (Surrogate Key) gerada via MD5 de codigo_origem
+      + tipo_instituicao.
     tests:
     - unique
     - not_null
@@ -499,6 +499,8 @@ models:
   - name: classe_instituicao
     description: Classe da instituição.
   - name: data_base
+    description: Data-base de referência.
+  - name: disponibilidades
     description: 'Ativo: (a) Disponibilidades'
   - name: aplicacoes_interfinanceiras_liquidez
     description: 'Ativo: (b) Aplicações Interfinanceiras de Liquidez'
