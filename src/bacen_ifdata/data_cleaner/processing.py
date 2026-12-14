@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: run.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """Bacen IF.data AutoScraper & Data Manager"""
 
 from enum import StrEnum
@@ -117,10 +98,7 @@ def _apply_header_grouping(header: list[str], original_line0: list[str]) -> list
             # standalone column (e.g., "Instituição") or a group header.
             next_is_empty = column_index + 1 < len(original_line0) and not original_line0[column_index + 1].strip()
 
-            if next_is_empty:
-                current_group = original_value
-            else:
-                current_group = None
+            current_group = original_value if next_is_empty else None
         elif current_group and column_header.strip():
             # This column was empty on line 0 — it's a sub-column.
             # Prepend the group name for a composite header.
@@ -210,12 +188,8 @@ def normalize_csv(
     try:
         with (
             # Note: 'utf-8-sig' is used to handle potential BOM in the input CSV files.
-            open(
-                source or input_path / file, encoding='utf-8-sig',
-            ) as input_file,
-            open(
-                destination or output_path / file, 'w', encoding='utf-8',
-            ) as output_file,
+            (source or input_path / file).open(encoding='utf-8-sig') as input_file,
+            (destination or output_path / file).open('w', encoding='utf-8') as output_file,
         ):
             data = input_file.readlines()
 
@@ -263,6 +237,6 @@ def normalize_csv(
     except FileNotFoundError as error:
         logger.error(f'File not found: {error.filename}')
         return False
-    except IOError as error:
+    except OSError as error:
         logger.error(f'Input/output error: {error}')
         return False

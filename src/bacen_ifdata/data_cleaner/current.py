@@ -1,12 +1,4 @@
-"""Normalize native CSV layouts from the current IF.data portal.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Normalize native CSV layouts from the current IF.data portal."""
 
 import csv
 from pathlib import Path
@@ -35,8 +27,6 @@ def clean_current_report(
         period: Reference month in YYYY-MM.
         raw_root: Root for the relative original path recorded on each row.
         scratch: Location for the temporary CSV before publication.
-    Returns:
-        None.
     Raises:
         IfDataScraperException: The source failed portal CSV validation.
         OSError: A CSV could not be read or written.
@@ -56,8 +46,6 @@ def clean_current_report(
             writer = csv.writer(output, delimiter=';')
             writer.writerow(['arquivo_origem', *labels])
             for row in rows:
-                if len(row) > code_index and INSTITUTION_CODE.fullmatch(
-                    row[code_index].strip()
-                ):
-                    writer.writerow([origin, *row[:len(labels)]])
+                if len(row) > code_index and INSTITUTION_CODE.fullmatch(row[code_index].strip()):
+                    writer.writerow([origin, *row[: len(labels)]])
         move_artifact(stage, destination, replace=True)
