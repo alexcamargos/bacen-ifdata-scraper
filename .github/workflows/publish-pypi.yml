@@ -2,7 +2,8 @@ name: Publicar pacote no PyPI
 
 on:
   push:
-    branches: [main]
+    tags:
+      - 'v*.*.*'
 
 permissions: {}
 
@@ -11,8 +12,76 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Validar versão, lint e testes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.9.18'
+
+      - name: Instalar dependências
+        run: uv sync --locked
+
+      - name: Validar tag, branch main e consistência da versão
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          tag_name="${GITHUB_REF_NAME}"
+          if [[ ! "$tag_name" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "A tag '${tag_name}' não segue o padrão SemVer 'vMAJOR.MINOR.PATCH'." >&2
+            exit 1
+          fi
+
+          if ! git rev-parse --verify refs/remotes/origin/main >/dev/null 2>&1; then
+            echo "A referência refs/remotes/origin/main não foi encontrada no checkout." >&2
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo "A tag '${tag_name}' não aponta para um commit contido na branch main." >&2
+            exit 1
+          fi
+
+          tag_version="${tag_name#v}"
+          pyproject_version="$(uv version --short)"
+          package_version="$(uv run --locked python -c 'from bacen_ifdata.utilities.version import __version__; print(__version__)')"
+          citation_version="$(uv run --locked python -c 'import pathlib, re; m = re.search(r"^version:\s*\"([^\"]+)\"", pathlib.Path("CITATION.cff").read_text(encoding="utf-8"), re.M); print(m.group(1) if m else "")')"
+
+          if [[ "$tag_version" != "$pyproject_version" ]]; then
+            echo "A tag (${tag_version}) diverge de pyproject.toml (${pyproject_version})." >&2
+            exit 1
+          fi
+
+          if [[ "$pyproject_version" != "$package_version" ]]; then
+            echo "pyproject.toml (${pyproject_version}) diverge de version.py (${package_version})." >&2
+            exit 1
+          fi
+
+          if [[ "$pyproject_version" != "$citation_version" ]]; then
+            echo "pyproject.toml (${pyproject_version}) diverge de CITATION.cff (${citation_version})." >&2
+            exit 1
+          fi
+
+          echo "Versão ${pyproject_version} consistente entre tag, pyproject.toml, version.py e CITATION.cff."
+
+      - name: Verificar lint com Ruff
+        run: uv run --locked ruff check .
+
+      - name: Executar suíte de testes
+        run: uv run --locked pytest
+
   build:
-    name: Verificar versão e empacotar
+    name: Verificar versão no PyPI e empacotar
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
