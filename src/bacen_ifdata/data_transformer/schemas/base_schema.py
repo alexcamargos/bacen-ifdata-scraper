@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: base_schema.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -29,7 +10,7 @@ License: MIT
 from collections.abc import Iterable
 from functools import cached_property
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 
 class BaseSchema:
@@ -43,10 +24,10 @@ class BaseSchema:
     """
 
     # Schema definition dictionary to be overridden by subclasses.
-    SCHEMA_DEFINITION: dict[str, dict[str, Any]] = {}
+    SCHEMA_DEFINITION: ClassVar[dict[str, dict[str, Any]]] = {}
 
     # Columns that are calculated during transformation and thus not present in the input CSV.
-    CALCULATED_COLUMNS: list[str] = ['regiao']
+    CALCULATED_COLUMNS: ClassVar[tuple[str, ...]] = ('regiao',)
 
     def _get_columns_by_type(self, column_type: str) -> list[str]:
         """Helper method to get columns by their type.
@@ -80,8 +61,6 @@ class BaseSchema:
     def required_input_columns(self) -> tuple[str, ...]:
         """Return the input columns marked as required in this report.
 
-        Args:
-            None.
 
         Returns:
             Required input column names in schema order.
@@ -90,21 +69,16 @@ class BaseSchema:
             KeyError: A declared input column has no field definition.
         """
         return tuple(
-            column for column in self.input_column_names
-            if self.SCHEMA_DEFINITION[column].get('required', False)
+            column for column in self.input_column_names if self.SCHEMA_DEFINITION[column].get('required', False)
         )
 
-    def validate_required_columns(
-        self, columns: Iterable[str], source: Path
-    ) -> None:
+    def validate_required_columns(self, columns: Iterable[str], source: Path) -> None:
         """Check that the input contains each required column exactly once.
 
         Args:
             columns: Canonical CSV column names, after any header mapping.
             source: CSV path to include in validation errors.
 
-        Returns:
-            None.
 
         Raises:
             ValueError: A required column is missing or repeated.
@@ -113,13 +87,9 @@ class BaseSchema:
         for column in self.required_input_columns:
             count = header.count(column)
             if count == 0:
-                raise ValueError(
-                    f'{source}: missing required column {column!r}.'
-                )
+                raise ValueError(f'{source}: missing required column {column!r}.')
             if count > 1:
-                raise ValueError(
-                    f'{source}: duplicate required column {column!r}.'
-                )
+                raise ValueError(f'{source}: duplicate required column {column!r}.')
 
     @cached_property
     def numeric_columns(self) -> list[str]:
