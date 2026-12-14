@@ -1,10 +1,15 @@
 """Export the financial summary of the selected IF.data release.
 """
 
+from pathlib import Path
+
 import duckdb
 import pandas as pd
 
 from bacen_ifdata.utilities.releases import warehouse_path
+
+OUTPUT_DIR = Path("data/processed/b3s_exports")
+OUTPUT_FILE = OUTPUT_DIR / "cooperativas_b3s_resumo.parquet"
 
 
 def main() -> None:
@@ -130,9 +135,9 @@ def main() -> None:
         print(df_resultado[df_resultado['codigo'] == 71243034][['instituicao', 'data_base', 'is_descontinuada']].head(5))
 
         # Salva o resultado otimizado no formato Parquet
-        output_file = "cooperativas_b3s_resumo.parquet"
-        print(f"\nSalvando dados finais consolidados em {output_file}...")
-        df_resultado.to_parquet(output_file, engine='pyarrow', compression='snappy')
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        print(f"\nSalvando dados finais consolidados em {OUTPUT_FILE}...")
+        df_resultado.to_parquet(OUTPUT_FILE, engine='pyarrow', compression='snappy')
         print("Arquivo salvo com sucesso!")
 
 if __name__ == "__main__":
