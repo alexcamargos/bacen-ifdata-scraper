@@ -62,8 +62,9 @@ Consequências práticas:
 
 ## 3. Unidades, Escalas e Formatos
 
-- **Valores monetários (Balanço, DRE, Resumo, Capital, Carteira de Crédito — histórico e 2025+):** expressos em **milhares de reais (`R$ mil`)**, preservando a unidade original do IF.data. Para converter em bilhões de reais, divida por `1e6` (`1_000_000`).
-- **Índices e percentuais — diferença entre histórico e 2025+:**
+- **Valores contábeis, prudenciais e de carteira de crédito (histórico e `2025+`):** expressos em **milhares de reais (`R$ mil`)**, preservando a unidade original do IF.data. Para converter em bilhões de reais, divida por `1e6` (`1_000_000`).
+- **Valores de movimentação de câmbio (`fato_movimentacao_cambio`):** expressos em **milhares de dólares dos Estados Unidos (`US$ mil`)**, conforme divulgado pelo BCB no relatório trimestral de câmbio. Não some nem compare diretamente com rubricas em `R$ mil` sem conversão cambial.
+- **Índices e percentuais — diferença entre histórico e `2025+`:**
   - **Tabelas históricas (`2000-03`..`2024-12`):** `roe`, `roa`, `indice_basileia`, `indice_capital_principal`, `indice_capital_nivel_i`, `razao_alavancagem` e `indice_imobilizacao` estão em **fração decimal** (`0.1651` = `16,51%`). Multiplique por `100` apenas na apresentação.
   - **Tabela atual (`fato_ifdata_2025_campos`, `2025-03` em diante):** percentuais vêm em **pontos percentuais** (ex.: `16.51` representa `16,51%`) e são marcados com `formato_valor = 'percentual'`. **Não multiplique por `100` novamente.**
 - **Campos textuais e marcadores em `fato_ifdata_2025_campos`:** `valor_original` preserva o texto exato do CSV (incluindo `'NI'` para não informado); células vazias ficam `NULL`; `valor_numerico` (`DECIMAL(38,8)`) só é preenchido quando o campo contém número reconhecível.
@@ -119,9 +120,20 @@ Nas tabelas `fato_resumo_financeiro` e `fato_demonstracao_resultado`, `roe` (`lu
 
 ---
 
-## 7. Referências Oficiais Locais
+## 7. Limitações Metodológicas e Boas Práticas para Análise do SFN
+
+Ao publicar estudos, dashboards ou modelos estatísticos com dados do IF.data, considere as restrições abaixo:
+
+- **Valores nominais (sem correção monetária):** todos os saldos e fluxos refletem a moeda corrente da respectiva data-base. Em comparações multi-anuais de ativo, crédito ou lucro, deflacione a série (por exemplo, via IPCA ou IGP-M) antes de calcular taxas de crescimento real.
+- **Retificações retroativas do Banco Central:** instituições podem reenviar demonstrações contábeis após a publicação inicial de um trimestre. Para verificar republicações e registrar a nova versão com hash SHA-256, execute `uv run python ifdata.py --refresh --data-base AAAA-MM --update`.
+- **Descontinuidade metodológica em 2025 (Resolução CMN nº 4.966/2021):** a transição da classificação de risco `AA–H` e provisão por perda incorrida (Resolução CMN nº 2.682/1999) para o modelo de perda esperada e novos estágios/instrumentos financeiros impede a concatenação direta de provisões e faixas de risco antes e depois de março de 2025.
+- **Viés de sobrevivência, fusões e incorporações:** séries históricas longas sofrem entradas, liquidações, fusões e trocas de razão social. Sempre inspecione `view_instituicoes_historico_nomes` e considere instituições encerradas ao calcular médias setoriais ou indicadores de concentração.
+
+---
+
+## 8. Referências Oficiais Locais
 
 Os dicionários originais publicados pelo Banco Central estão arquivados em `docs/dicionario_dados/`:
 
 - **Período histórico (`2000`–`2024`):** organizados por escopo em `docs/dicionario_dados/<escopo>/*.pdf`.
-- **Período atual (`2025` em diante):** organizados por data-base, escopo e relatório em [docs/dicionario_dados/2025_em_diante/](dicionario_dados/2025_em_diante/README.md) (`AAAA-MM/<escopo>/<relatorio>.pdf`), com URLs e hashes SHA-256 registrados em `docs/dicionario_dados/2025_em_diante/manifesto.json` e atualizáveis via `uv run ifdata.py --download-dictionaries`.
+- **Período atual (`2025` em diante):** organizados por data-base, escopo e relatório em [docs/dicionario_dados/2025_em_diante/](dicionario_dados/2025_em_diante/README.md) (`AAAA-MM/<escopo>/<relatorio>.pdf`), com URLs e hashes SHA-256 registrados em `docs/dicionario_dados/2025_em_diante/manifesto.json` e atualizáveis via `uv run python ifdata.py --download-dictionaries`.
