@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: controller.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -28,9 +9,10 @@ Author: Alexsander Lopes Camargos
 License: MIT
 """
 
+from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import pandas as pd
 
@@ -43,17 +25,7 @@ from bacen_ifdata.utilities.string_utils import slugify
 
 
 class TransformationType(StrEnum):
-    """Supported data transformation types.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Supported data transformation types."""
 
     NUMERIC = 'numeric'
     INTEGER = 'integer'
@@ -112,9 +84,6 @@ class TransformerController:
 
         Returns:
             dict: Mapping of transformation types to their corresponding methods.
-
-        Raises:
-            None.
         """
 
         return {
@@ -200,6 +169,19 @@ class TransformerController:
             return csv_slug_map['instituicao_financeira'], 'instituicao'
 
         return None
+
+    def build_column_rename_map(self, data: pd.DataFrame, schema: SchemaProtocol) -> dict[str, str]:
+        """Build a mapping from CSV header column names to schema column names.
+
+        Args:
+            data (pd.DataFrame): The loaded DataFrame (with original CSV header).
+            schema (SchemaProtocol): The schema definition.
+
+        Returns:
+            dict[str, str]: Mapping of CSV column names to schema column names.
+        """
+
+        return self._build_column_rename_map(data, schema)
 
     def _build_column_rename_map(self, data: pd.DataFrame, schema: SchemaProtocol) -> dict[str, str]:
         """Builds a mapping from CSV header column names to schema column names.
@@ -309,7 +291,11 @@ class TransformerController:
 
             # Map column types to their corresponding transformation functions.
             if column_type:
-                columns_by_type.setdefault(column_type, []).append(column_name)
+                try:
+                    transformation_type = TransformationType(column_type)
+                except ValueError:
+                    continue
+                columns_by_type.setdefault(transformation_type, []).append(column_name)
 
         for column_type, columns in columns_by_type.items():
             transform_function = transformation_map.get(column_type)
@@ -324,8 +310,7 @@ class TransformerController:
             invalid = values.isna() | values.eq('')
             if invalid.any():
                 raise ValueError(
-                    f'{file_path}: {invalid.sum()} missing or invalid '
-                    f'value(s) in required column {column!r}.'
+                    f'{file_path}: {invalid.sum()} missing or invalid ' f'value(s) in required column {column!r}.'
                 )
 
         if 'regiao' in schema.column_names and 'uf' in data.columns:
