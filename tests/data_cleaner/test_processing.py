@@ -42,7 +42,7 @@ def test_normalize_csv_success(mocker: MockerFixture):
 
     # Precisamos lidar com múltiplas chamadas de open: uma para leitura (input), outra para escrita (output).
     # side_effect nos permite retornar diferentes file handles para chamadas consecutivas.
-    mocker.patch("builtins.open", side_effect=[mock_input_open.return_value, mock_output_open.return_value])
+    mocker.patch("pathlib.Path.open", side_effect=[mock_input_open.return_value, mock_output_open.return_value])
 
     # Mock directory paths to avoid attempting real file system access
     mocker.patch("bacen_ifdata.data_cleaner.processing.build_directory_path", return_value=Path("mock/path"))
@@ -74,7 +74,7 @@ def test_normalize_csv_file_not_found(mocker: MockerFixture):
 
     mocker.patch("bacen_ifdata.data_cleaner.processing.build_directory_path", return_value=Path("mock/path"))
     mocker.patch("bacen_ifdata.data_cleaner.processing.check_file_already_processed", return_value=False)
-    mocker.patch("builtins.open", side_effect=FileNotFoundError)
+    mocker.patch("pathlib.Path.open", side_effect=FileNotFoundError)
 
     result = normalize_csv(Institutions.FINANCIAL_CONGLOMERATES, MockReport.SUMMARY, "test.csv")
 

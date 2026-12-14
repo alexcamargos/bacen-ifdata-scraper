@@ -32,7 +32,7 @@ def test_normalize_csv_complex_header(mocker: MockerFixture):
     mock_output_open = mocker.mock_open()
 
     # Mock open for input (read) and output (write)
-    mocker.patch("builtins.open", side_effect=[mock_input_open.return_value, mock_output_open.return_value])
+    mocker.patch("pathlib.Path.open", side_effect=[mock_input_open.return_value, mock_output_open.return_value])
 
     # Mock file system checks to bypass real IO
     mocker.patch("bacen_ifdata.data_cleaner.processing.build_directory_path", return_value=Path("mock/path"))
