@@ -1,16 +1,7 @@
-"""Testes do contrato aplicado pelo TransformerController.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
-"""
+"""Testes do contrato aplicado pelo TransformerController."""
 
 from pathlib import Path
+from typing import Any, ClassVar
 
 import duckdb
 import pytest
@@ -27,19 +18,9 @@ from bacen_ifdata.scraper.institutions import InstitutionType as Institutions
 
 
 class RegionTestSchema(BaseSchema):
-    """Esquema mínimo para testar a coluna calculada de região.
+    """Esquema mínimo para testar a coluna calculada de região."""
 
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
-
-    SCHEMA_DEFINITION = {
+    SCHEMA_DEFINITION: ClassVar[dict[str, dict[str, Any]]] = {
         'uf': {'type': 'text'},
         'regiao': {'type': 'text'},
         'cidade': {'type': 'text'},
@@ -51,14 +32,9 @@ class RegionTestSchema(BaseSchema):
 def transformer_controller() -> TransformerController:
     """Cria o controlador com os transformadores do pacote.
 
-    Args:
-        None.
 
     Returns:
         O controlador de transformação.
-
-    Raises:
-        None.
     """
     return TransformerController(get_transformer)
 
@@ -138,12 +114,6 @@ def test_transform_rejects_invalid_identity(
         transformer_controller: Controlador com as regras de produção.
         content: Conteúdo do CSV inválido.
         message: Trecho esperado na mensagem de erro.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     source = tmp_path / '2024-03.csv'
     source.write_text(content, encoding='utf-8')
@@ -164,12 +134,6 @@ def test_transform_and_load_preserve_fraction_and_integer(
     Args:
         tmp_path: Diretório de teste.
         transformer_controller: Controlador com as regras de produção.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     schema = FINANCIAL_CONGLOMERATE_SUMMARY_SCHEMA
     source = tmp_path / '2024-03.csv'
@@ -178,9 +142,7 @@ def test_transform_and_load_preserve_fraction_and_integer(
         'Banco;9.007.199.254.740.993;03/2024;1.234,56;São Paulo;2.000,00\n',
         encoding='utf-8',
     )
-    transformed = transformer_controller.transform(
-        source, schema, Institutions.FINANCIAL_CONGLOMERATES
-    )
+    transformed = transformer_controller.transform(source, schema, Institutions.FINANCIAL_CONGLOMERATES)
     csv_path = tmp_path / 'typed.csv'
     transformed.iloc[:, ::-1].to_csv(csv_path, index=False)
 
@@ -195,8 +157,15 @@ def test_transform_and_load_preserve_fraction_and_integer(
         ).fetchone()
 
     assert row == (
-        9_007_199_254_740_993, 'BIGINT', pytest.approx(1_234.56), 'DOUBLE',
-        2_000, 'BIGINT', 'São Paulo', None, None,
+        9_007_199_254_740_993,
+        'BIGINT',
+        pytest.approx(1_234.56),
+        'DOUBLE',
+        2_000,
+        'BIGINT',
+        'São Paulo',
+        None,
+        None,
     )
 
 
@@ -205,12 +174,6 @@ def test_loader_rejects_missing_required_column(tmp_path: Path) -> None:
 
     Args:
         tmp_path: Diretório de teste.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     schema = FINANCIAL_CONGLOMERATE_SUMMARY_SCHEMA
     csv_path = tmp_path / 'typed.csv'
@@ -218,9 +181,7 @@ def test_loader_rejects_missing_required_column(tmp_path: Path) -> None:
     with duckdb.connect() as connection:
         database = DatabaseService(connection=connection)
         database.create_table('resumo', schema)
-        with pytest.raises(
-            ValueError, match='missing required column.*data_base'
-        ):
+        with pytest.raises(ValueError, match=r'missing required column.*data_base'):
             database.insert_data('resumo', csv_path, schema)
         row_count = connection.execute('SELECT count(*) FROM resumo')
         assert row_count.fetchone() == (0,)
@@ -231,27 +192,17 @@ def test_loader_rejects_fractional_integer(tmp_path: Path) -> None:
 
     Args:
         tmp_path: Diretório de teste.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     schema = FINANCIAL_CONGLOMERATE_SUMMARY_SCHEMA
     csv_path = tmp_path / 'typed.csv'
     csv_path.write_text(
-        'instituicao,codigo,data_base\n'
-        'Banco A,101,2024-03-01\n'
-        'Banco B,102.5,2024-03-01\n',
+        'instituicao,codigo,data_base\n' 'Banco A,101,2024-03-01\n' 'Banco B,102.5,2024-03-01\n',
         encoding='utf-8',
     )
     with duckdb.connect() as connection:
         database = DatabaseService(connection=connection)
         database.create_table('resumo', schema)
-        with pytest.raises(
-            duckdb.Error, match='Expected an integer in codigo'
-        ):
+        with pytest.raises(duckdb.Error, match='Expected an integer in codigo'):
             database.insert_data('resumo', csv_path, schema)
         row_count = connection.execute('SELECT count(*) FROM resumo')
         assert row_count.fetchone() == (0,)

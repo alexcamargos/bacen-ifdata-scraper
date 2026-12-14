@@ -1,12 +1,10 @@
-#!/usr/bin/env python
-# encoding: utf-8
-
 """
 Unit tests for the DatabaseManager class.
 """
 
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator
+from typing import Any, ClassVar
 
 import duckdb
 import pytest
@@ -19,7 +17,7 @@ from bacen_ifdata.data_transformer.schemas.base_schema import BaseSchema
 class MockSchema(BaseSchema):
     """Mock schema for testing purposes."""
 
-    SCHEMA_DEFINITION = {
+    SCHEMA_DEFINITION: ClassVar[dict[str, dict[str, Any]]] = {
         'id': {'type': 'integer', 'description': 'Unique identifier'},
         'name': {'type': 'text', 'description': 'Name of the entity'},
         'value': {'type': 'numeric', 'description': 'Monetary value'},
