@@ -39,7 +39,7 @@ Constituição operacional para agentes de IA e contribuidores trabalhando em `b
 
 - **Python 3.11+:** seguir PEP 8, tipagem estática obrigatória, agrupamento padrão de imports (`stdlib`, terceiros, locais), largura máxima de 120 caracteres e docstrings no estilo Google (omitir seções vazias `Args`/`Returns`/`Raises`).
 - **Aspas e formatação:** respeitar o estilo vigente de aspas simples (`[tool.black] skip-string-normalization = true`). Não executar `ruff format` amplo sobre arquivos fora do escopo da alteração.
-- **Dependências:** usar exclusivamente `uv` (`uv add`, `uv sync --locked`, `uv run`). Não usar `pip` puro nem editar `requirements.txt` sem alinhar com `pyproject.toml` e `uv.lock`.
+- **Dependências:** usar exclusivamente `uv` (`uv add`, `uv sync --locked`, `uv run`) com `pyproject.toml` e `uv.lock`. Não usar `pip` puro.
 - **Tratamento de exceções:** proibido `except:`, `except Exception` e `except BaseException` (`BLE001` e `B014` ativos no Ruff). Capturar exceções específicas do domínio e registrar via `loguru` ou propagar com contexto.
 - **Testes:** escrever apenas funções `pytest` com fixtures nativas e `pytest-mock` (`mocker`). Proibido `unittest`, `unittest.TestCase` ou `unittest.mock`.
 - **Isolamento de dados sintéticos:** fixtures, stubs e CSVs sintéticos são permitidos apenas em `tests/`. Produção, pipelines e análises devem usar exclusivamente dados reais e oficiais do Banco Central (IF.data). Testes em `tests/integration/` que dependem de dados locais são pulados automaticamente quando os artefatos não existem.
@@ -69,7 +69,7 @@ Antes de gerar SQL, alterar schemas ou modificar modelos dbt, consulte `llms.txt
 
 - **Commits atômicos:** agrupar 1 a 2 arquivos coesos por commit em Conventional Commits (pt-BR, modo imperativo): `<tipo>(<escopo>): <descrição>` com tipos `feat`, `fix`, `test`, `docs`, `chore`, `refactor`, `perf`, `ci` e `data`.
 - **Arquivos proibidos no Git:** `data/`, `scratch/`, `.env`, credenciais, `.coverage`, `coverage.xml`, `htmlcov/`, `dist/`, caches (`.mypy_cache/`, `.pytest_cache/`, `.ruff_cache/`). Experimentos e scripts descartáveis ficam em `scratch/`.
-- **Sem `git push` automático:** nunca executar `git push` sem pedido explícito. Push na branch `main` aciona `.github/workflows/publish-pypi.yml` e publica automaticamente no PyPI se a versão em `pyproject.toml` ainda não existir lá.
+- **Sem `git push` automático:** nunca executar `git push` sem pedido explícito. O envio de tags SemVer (`v*.*.*`) aciona `.github/workflows/publish-pypi.yml`, que valida versão, lint e testes antes de publicar no PyPI.
 
 ## Regras Preventivas e Fluxo SDD
 
