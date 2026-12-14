@@ -1,162 +1,151 @@
-# Processo de Geração da Camada Gold (ETL & Modelagem)
+# Processo de Geração da Camada Gold (ETL e Modelagem)
 
-Este documento detalha tecnicamente como os dados são transformados da Camada Silver para o Esquema Estrela da Camada Gold.
+Este documento detalha o fluxo técnico executado pelo projeto dbt (`src/bacen_ifdata/data_analytics`) para construir as dimensões, tabelas fato, views e validações de reconciliação da Camada Gold a partir da Camada Silver.
 
 ## Visão Geral do Fluxo de Dados
 
-O processo de construção da Camada Gold segue um fluxo lógico de **Unificação de Dimensões** seguido pela **Geração de Fatos**. O objetivo é garantir que toda transação nas tabelas de fatos tenha chaves correspondentes nas tabelas de dimensão (Integridade Referencial).
+A construção segue a ordem lógica **Seeds e Dimensões → Modelos Intermediários → Fatos → Views Analíticas → Testes de Qualidade e Reconciliação**, preservando integridade referencial em todo o Star Schema.
 
 ```mermaid
 flowchart TD
-    subgraph Silver Layer [Camada Silver]
-        S_PRUD[Prudential Sources]
-        S_FIN[Financial Sources]
-        S_IND[Individual Sources]
-        S_SCR[SCR Portfolio Sources]
-        S_EXCH[Exchange Sources]
+    subgraph SilverLayer["Camada Silver (read_only attach)"]
+        S_PRUD["Fontes Prudenciais (2000–2024)"]
+        S_FIN["Fontes Financeiras (2000–2024)"]
+        S_IND["Fontes Individuais (2000–2024)"]
+        S_SCR["Fontes SCR (2012–2014)"]
+        S_EXCH["Fontes Câmbio (2014–2023)"]
+        S_2025["ifdata_2025_campos (2025+)"]
     end
 
-    subgraph Dimensions [Geração de Dimensões]
-        DIM_INST[[dim_instituicao]]
-        DIM_TEMPO[[dim_tempo]]
-        SEEDS[(Seeds: Classes, Segmentos, etc)]
+    subgraph Dimensions["Dimensões e Seeds"]
+        SEEDS[("10 Seeds de Domínio")]
+        DIM_INST[["dim_instituicao"]]
+        DIM_TEMPO[["dim_tempo"]]
+        INT_INST[["int_instituicao_enriquecida"]]
     end
 
-    subgraph Facts [Geração de Fatos]
-        F_BALANCO[fato_balanco_patrimonial]
-        F_DRE[fato_demonstracao_resultado]
-        F_CAPITAL[fato_capital_prudencial]
-        F_CREDITO[fato_carteira_credito_*]
-        F_CAMBIO[fato_movimentacao_cambio]
+    subgraph Facts["Tabelas Fato"]
+        F_RES["fato_resumo_financeiro"]
+        F_BAL["fato_balanco_patrimonial"]
+        F_DRE["fato_demonstracao_resultado"]
+        F_CAP["fato_capital_prudencial"]
+        F_CRED["fato_carteira_credito_* / risco / regiao / clientes"]
+        F_CAM["fato_movimentacao_cambio"]
+        F_2025["fato_ifdata_2025_campos"]
     end
 
-    %% Flow to Dimensions
-    S_PRUD & S_FIN & S_IND & S_SCR & S_EXCH -->|UNION ALL + Distinct| DIM_INST
-    S_PRUD & S_FIN & S_IND & S_SCR & S_EXCH -->|Extract Dates| DIM_TEMPO
-    SEEDS --> DIM_INST
+    subgraph Views["Views Analíticas"]
+        V_HIST["view_*_relatorios + historico_nomes"]
+        V_SERIE["view_resumo_prudencial_serie"]
+    end
 
-    %% Flow to Facts
-    S_PRUD & S_FIN & S_IND -->|Join Assets/Liabilities| F_BALANCO
-    S_PRUD & S_FIN & S_IND -->|Union Income Data| F_DRE
-    S_PRUD & S_FIN -->|Union Capital Data| F_CAPITAL
-    S_FIN & S_SCR -->|Unpivot & Normalize| F_CREDITO
-    S_EXCH --> F_CAMBIO
+    S_PRUD & S_FIN & S_IND & S_SCR & S_EXCH -->|"UNION + QUALIFY"| DIM_INST
+    S_PRUD & S_FIN & S_IND & S_SCR & S_EXCH & S_2025 -->|"Datas distintas"| DIM_TEMPO
+    SEEDS --> DIM_INST --> INT_INST
 
-    %% Linking
-    DIM_INST -.-> Facts
-    DIM_TEMPO -.-> Facts
+    S_PRUD & S_FIN & S_IND --> F_RES & F_BAL & F_DRE
+    S_PRUD & S_FIN --> F_CAP
+    S_FIN & S_SCR -->|"Unpivot e normalização"| F_CRED
+    S_EXCH --> F_CAM
+    S_2025 --> F_2025
+
+    F_RES & F_BAL & F_DRE & INT_INST --> V_HIST
+    F_RES & F_2025 --> V_SERIE
 ```
-
----
 
 ## 1. Geração das Dimensões
 
-### dim_instituicao: A Unificação do Universo Bancário
+### `dim_instituicao`: Unificação dos Escopos Institucionais
 
-A tabela `dim_instituicao` é o coração do modelo. Ela unifica identidades de instituições que aparecem em relatórios disparatos.
+A tabela `dim_instituicao` consolida todas as instituições presentes na camada Silver histórica (`2000–2024`):
 
-* **Estratégia**: `UNION ALL` com priorização.
-* **Fontes**:
-    1. **Prudencial**: Conglomerados prudenciais (visão de risco global).
-    2. **Financeiro**: Conglomerados financeiros (visão corporativa).
-    3. **Individual**: Instituições reportando individualmente.
-    4. **Câmbio**: Instituições autorizadas a operar câmbio.
-    5. **SCR Fallback**: Instituições que aparecem apenas nos relatórios de crédito (SCR) mas não nos resumos contábeis.
-* **Normalização de Atributos**:
-  * **IDs de Referência**: Colunas como `segmento`, `consolidado_bancario`, e `tipo_de_instituicao` (Classe) são transformadas em Foreign Keys (`id_segmento`, `id_consolidado`, `id_classe`) apontando para tabelas de domínio estáticas (Seeds).
-  * **Tratamento de Texto**: Uso de `lower()` e `md5()` para garantir que variações de caixa (ex: "B3C" vs "b3c") gerem o mesmo ID.
+- **Fontes unificadas (`UNION`):**
+  1. **Conglomerado Prudencial:** resumo, ativo, passivo, DRE, capital e segmentação.
+  2. **Conglomerado Financeiro:** resumo, ativo, passivo, DRE, capital e relatórios de carteira de crédito padrão.
+  3. **Conglomerado Financeiro (SCR):** relatórios de carteira de crédito SCR (`2012-06`..`2014-03`) e fallback para instituições presentes apenas em relatórios de crédito.
+  4. **Instituicao Individual:** resumo, ativo, passivo e DRE (mantendo a grafia sem cedilha/acento na coluna `tipo_instituicao`).
+  5. **Instituição de Câmbio:** movimentação trimestral de câmbio.
+- **Chave surrogada composta:** `generate_instituicao_id('codigo_origem', 'tipo_instituicao')` calcula `md5(cast(cast(codigo_origem as bigint) as varchar) || tipo_instituicao)`, garantindo unicidade por escopo.
+- **Deduplicação (SCD Tipo 1):** `QUALIFY row_number() OVER (PARTITION BY id_instituicao ORDER BY data_base DESC, ...)` seleciona o registro mais recente com atributos cadastrais preenchidos (`id_consolidado`, `id_segmento`, `id_controle`).
+- **Normalização de chaves de domínio:** `segmento`, `consolidado_bancario`, `tipo_de_controle`, `tipo_de_instituicao` e localização (`cidade`, `uf`, `regiao`) são convertidos em hashes MD5 determinísticos (`lower()` onde aplicável) para ligação com as dimensões derivadas dos seeds.
 
-### dim_tempo: O Calendário Mestre
+### `dim_tempo`: Calendário Mestre
 
-Para garantir que análises temporais nunca falhem por buracos nas datas.
+Coleta todas as `data_base` distintas das tabelas Silver históricas e de `ifdata_2025_campos`, gerando `id_data` (`YYYYMMDD` via macro `format_date_id`), `data` (`DATE`), `ano`, `trimestre` e `mes`.
 
-* **Estratégia**: Coleta de TODAS as datas (`data_base`) distintas presentes em TODAS as tabelas da camada Silver.
-* **Resultado**: Uma linha do tempo completa que cobre desde o relatório mais antigo até o mais recente, independente de qual instituição reportou.
+### `int_instituicao_enriquecida`
 
----
+Modelo intermediário que pré-resolve os joins entre `dim_instituicao`, `dim_segmento`, `dim_localizacao`, `dim_controle`, `dim_consolidado` e `dim_classe_instituicao`, reutilizado pelas quatro views históricas de relatórios.
 
-## 2. Geração dos Fatos Contábeis
+## 2. Geração dos Fatos Contábeis e Prudenciais (`2000–2024`)
 
-### fato_balanco_patrimonial
+### `fato_resumo_financeiro`
 
-Consolida a visão de posição financeira (o que a instituição tem e deve).
+Consolida `*_summary` de Conglomerados Prudenciais, Conglomerados Financeiros e Instituições Individuais, preservando `nome_instituicao_historico` e calculando `roe` e `roa` sobre o `lucro_liquido` da própria data-base (sem anualização).
 
-* **Desafio**: Os relatórios originais separam "Ativo" e "Passivo" em tabelas diferentes na Silver.
-* **Solução**:
+### `fato_balanco_patrimonial`
 
-    ```mermaid
-    flowchart LR
-        Assets[Silver: Assets]
-        Liabilities[Silver: Liabilities]
-        
-        Assets & Liabilities -->|FULL OUTER JOIN on Instituicao + Data| Gold[fato_balanco_patrimonial]
-    ```
+Unifica Ativo (`*_assets`) e Passivo (`*_liabilities`) via `FULL OUTER JOIN` em `id_instituicao` e `id_data`:
 
-* **Agregação**: Unificamos colunas chave como `ativo_total`, `patrimonio_liquido` e `captacoes` em uma única tabela larga.
+```mermaid
+flowchart LR
+    Assets["Silver: *_assets"] --> Join["FULL OUTER JOIN (id_instituicao, id_data)"]
+    Liabilities["Silver: *_liabilities"] --> Join
+    Join --> Gold["Gold: fato_balanco_patrimonial"]
+```
 
-### fato_demonstracao_resultado
+### `fato_demonstracao_resultado` e `fato_capital_prudencial`
 
-Consolida a performance financeira (lucro/prejuízo) do período.
+- `fato_demonstracao_resultado`: unifica `*_income_statement` (Prudencial, Financeiro e Individual), preservando a convenção COSIF de acumulação semestral (3 meses em março/setembro e 6 meses em junho/dezembro).
+- `fato_capital_prudencial`: unifica `financial_conglomerates_capital_information` (`2000-12`..`2014-12`) e `prudential_conglomerates_capital_information` (`2015-03`..`2024-12`).
 
-* **Origem**: `*_income_statement` (Prudential, Financial, Individual).
-* **Lógica**: União direta das métricas de performance. Inclui colunas calculadas na origem (quando disponíveis) ou preserva os valores brutos para cálculo de KPIs no BI (ex: ROE, ROA).
+## 3. Geração dos Fatos de Crédito e Câmbio
 
----
+### Unificação SCR + Padrão e Normalização de Colunas
 
-## 3. Geração dos Fatos de Crédito (SCR & Padrão)
+Os relatórios históricos de carteira de crédito abrangem `Conglomerado Financeiro (SCR)` (`2012-06`..`2014-03`) e `Conglomerado Financeiro` (`2014-06`..`2024-12`). A macro `historic_scr_product_column` harmoniza variações de nomenclatura de colunas de vencimento do período SCR antes da consolidação.
 
-As tabelas de crédito são as mais complexas devido à granularidade e volume.
+### Transformação via UNPIVOT (Formato Largo → Formato Longo)
 
-### Unificação SCR + Padrão
+Relatórios de carteira entregues na Silver com dezenas de colunas combinando modalidade/setor/porte e faixa de vencimento são despivotados e ligados às respectivas dimensões (`dim_produto_credito`, `dim_faixa_vencimento`, `dim_atividade`, `dim_porte`, `dim_risco`, `dim_regiao`):
 
-Muitas visões de crédito possuem dois relatórios: o padrão (contábil) e o SCR (Sistema de Informações de Crédito, mais granular).
+- `fato_carteira_credito_produto`
+- `fato_carteira_credito_atividade`
+- `fato_carteira_credito_porte`
+- `fato_risco_credito`
+- `fato_regiao_credito`
 
-* **Estratégia**: Ambas as fontes são unidas (`UNION ALL`) nas tabelas fato.
-* **Distinção**: Embora unificadas, a origem é rastreável implicitamente pelo tipo da instituição ou explicitamente se adicionarmos uma flag de fonte. No modelo atual, a unificação permite somar a exposição total de crédito do sistema independente da fonte regulatória.
+Os totais de conferência e parcelas não individualizadas/no exterior permanecem em `fato_carteira_credito_totais`, enquanto indexadores e contagens de clientes/operações ficam em `fato_carteira_credito_indexador` e `fato_operacoes_clientes`.
 
-### Normalização via UNPIVOT (Ex: Carteira por Atividade)
+### Movimentação de Câmbio
 
-Alguns relatórios Silver chegam "pivotados" (colunas como `comercio`, `industria`, `servicos`). Para o modelo Star Schema, precisamos disso no formato "longo" (Narrow).
+`fato_movimentacao_cambio` carrega `foreign_exchange_quarterly_foreign_currency_flow` (`2014-12`..`2023-06`) preservando os valores publicados em milhares de dólares americanos (`US$ mil`).
 
-* **Processo**:
-    1. **Leitura**: Lê a tabela Silver (ex: `portfolio_legal_person_economic_activity`).
-    2. **Unpivot**: Transforma as colunas de atividades em linhas.
-        * Antes: `| Inst A | Comércio: 100 | Indústria: 200 |`
-        * Depois:
-            * `| Inst A | Atividade: Comércio | Valor: 100 |`
-            * `| Inst A | Atividade: Indústria | Valor: 200 |`
-    3. **Link**: A coluna de texto "Comércio" é vinculada à `dim_atividade` para gerar um `id_atividade`.
+## 4. Integração do Leiaute Atual (`2025+` — Resolução CMN nº 4.966/2021)
 
-**Fatos gerados por este processo**:
+A partir de março de 2025, os relatórios do portal IF.data são publicados no catálogo `rest/relatorios2025a2030`:
 
-* `fato_carteira_credito_atividade`
-* `fato_carteira_credito_porte`
-* `fato_carteira_credito_produto` (via tabelas `type_maturity`)
+- **`fato_ifdata_2025_campos`:** espelha a tabela Silver `ifdata_2025_campos` em formato longo (`escopo`, `relatorio`, `data_base`, `linha`, `ordem_coluna`, `codigo`, `instituicao`, `campo_original`, `eh_dimensao`, `valor_original`, `valor_numerico`, `formato_valor`, `arquivo_origem`) e adiciona `id_data` para integração com `dim_tempo`.
+- **`view_resumo_prudencial_serie`:** concilia `Ativo Total` e `Patrimônio Líquido` de `Conglomerado Prudencial` entre `fato_resumo_financeiro` (`regime_contabil = 'cosif_ate_2024'`) e `fato_ifdata_2025_campos` (`regime_contabil = 'cosif_desde_2025'`) na unidade comum `BRL mil`.
 
----
+## 5. Garantia de Qualidade e Reconciliação Contábil
 
-## 4. Integração do Leiaute Atual (2025 em diante — Resolução CMN nº 4.966)
+O `dbt build` executa testes genéricos definidos em `schema.yml` (`unique`, `not_null`, `relationships`) e 9 testes singulares de reconciliação em `src/bacen_ifdata/data_analytics/tests/reconciliacao/`:
 
-Com a entrada do novo padrão contábil COSIF em março de 2025, os relatórios do portal IF.data passaram a ser publicados em um novo leiaute (`rest/relatorios2025a2030`). Para não misturar rubricas metodologicamente distintas (como provisões de crédito e classificação de risco):
-
-* **`fato_ifdata_2025_campos`:** espelha a tabela Silver `ifdata_2025_campos` em formato longo (`escopo`, `relatorio`, `data_base`, `linha`, `ordem_coluna`, `codigo`, `instituicao`, `campo_original`, `valor_original`, `valor_numerico`, `formato_valor`), adicionando `id_data` para integração com `dim_tempo`.
-* **`view_resumo_prudencial_serie`:** concilia `Ativo Total` e `Patrimônio Líquido` de `Conglomerado Prudencial` entre `fato_resumo_financeiro` (`cosif_ate_2024`) e `fato_ifdata_2025_campos` (`cosif_desde_2025`) na unidade comum `BRL mil`.
-
----
-
-## 5. Garantia de Qualidade (Data Quality)
-
-O processo de build inclui testes automáticos (`dbt test`) e testes de reconciliação (`tests/reconciliacao/`) que verificam:
-
-1. **Unique Keys**: Se as chaves primárias compostas (`id_instituicao` + `id_data` + ...) são únicas.
-2. **Not Null**: Se campos obrigatórios estão preenchidos.
-3. **Relationships**: Se todos os IDs (instituição, segmento, classe) nas tabelas fato existem nas tabelas de dimensão.
-4. **Reconciliação 2025+**: Grão de `fato_ifdata_2025_campos` e grão/valores de `view_resumo_prudencial_serie`.
-
----
+| Teste de reconciliação | O que valida |
+| :--- | :--- |
+| `test_reconciliacao_fatos_resumo_financeiro.sql` | Consistência entre Silver e `fato_resumo_financeiro` |
+| `test_resumo_financeiro_grao.sql` | Unicidade do grão (`id_instituicao`, `id_data`) no resumo |
+| `test_reconciliacao_fatos_bp_ativos.sql` | Reconciliação das rubricas de Ativo entre Silver e `fato_balanco_patrimonial` |
+| `test_reconciliacao_fatos_bp_passivos.sql` | Reconciliação das rubricas de Passivo entre Silver e `fato_balanco_patrimonial` |
+| `test_reconciliacao_fatos_dre.sql` | Reconciliação das rubricas de DRE entre Silver e `fato_demonstracao_resultado` |
+| `test_carteira_credito_produto_silver.sql` | Reconciliação da carteira despivotada em `fato_carteira_credito_produto` com a Silver |
+| `test_ifdata_2025_grao.sql` | Unicidade do grão `(escopo, relatorio, data_base, linha, ordem_coluna)` e corte `>= 2025-01-01` |
+| `test_resumo_prudencial_serie_grao.sql` | Unicidade por `(codigo, data_base)` na série conciliada |
+| `test_resumo_prudencial_serie_valores.sql` | Fidelidade de `ativo_total` e `patrimonio_liquido` frente às tabelas de origem |
 
 ## 6. Documentação Relacionada
 
-* [Catálogo de Dados Gold](DATA_CATALOG.md): inventário completo de colunas, tipos DuckDB e seeds.
-* [Regras de Domínio](DOMAIN_RULES.md): anti-dupla contagem, DRE semestral e cobertura temporal.
-* [Manifesto Semântico (IA)](ai/gold_semantic_model.yaml) e [Cookbook de Consultas](COOKBOOK.md).
+- [Catálogo de Dados Gold](DATA_CATALOG.md): inventário completo de views, fatos, dimensões e seeds.
+- [Regras de Domínio](DOMAIN_RULES.md): anti-dupla contagem, convenção semestral da DRE, unidades e limitações.
+- [Cookbook de Consultas](COOKBOOK.md) e [Manifesto Semântico Gold](ai/gold_semantic_model.yaml).

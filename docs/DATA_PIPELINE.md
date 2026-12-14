@@ -1,121 +1,126 @@
 # Pipeline de Transformação de Dados (Silver para Gold)
 
-Este documento detalha o processo de engenharia de dados responsável por transformar os dados brutos carregados no banco de dados (Camada Silver) em um modelo dimensional otimizado para análise e Business Intelligence (Camada Gold).
+Este documento descreve a engenharia de dados que transforma as tabelas normalizadas da Camada Silver (`silver_warehouse.duckdb`) no modelo analítico da Camada Gold (`gold_warehouse.duckdb`) via **dbt-duckdb**.
 
 ## Visão Geral
 
-O objetivo deste pipeline é converter os dados fragmentados e heterogêneos dos relatórios do Bacen (que variam por tipo de instituição e data) em um **Star Schema** (Esquema Estrela) unificado. Isso permite análises transversais, como comparar o ativo total de um conglomerado prudencial com uma instituição independente ao longo do tempo.
+Os relatórios originais do IF.data variam por tipo de instituição, período histórico e regime contábil. O pipeline Silver → Gold consolida os dados em duas estruturas complementares no mesmo banco DuckDB:
+
+1. **Star Schema dimensional (metodologia Kimball) para o regime histórico (`2000–2024`, `cosif_ate_2024`):** 13 dimensões compartilhadas, 13 tabelas fato, 1 modelo intermediário (`int_instituicao_enriquecida`), 4 views desnormalizadas de relatórios e 10 seeds de domínio.
+2. **Formato longo fiel ao leiaute publicado para o regime atual (`2025+`, `cosif_desde_2025` — Resolução CMN nº 4.966/2021):** tabela `fato_ifdata_2025_campos` integrada à `dim_tempo` e view conciliada `view_resumo_prudencial_serie` (`2014-03` a `2026-06`).
 
 ### Arquitetura de Camadas
 
-| Camada | Tecnologia | Descrição |
+| Camada | Artefato | Conteúdo |
 | :--- | :--- | :--- |
-| **Silver** | DuckDB Tables (`interim/releases/.../silver_warehouse.duckdb`) | Dados brutos carregados dos CSVs processados e tipados (histórico `2000–2024` e tabela `ifdata_2025_campos` para o leiaute atual de `2025+`). Controle de ledger em `ifdata_control.applied_inputs`. |
-| **Gold** | DuckDB Tables e Views (`processed/releases/.../gold_warehouse.duckdb`) | Dados modelados em 13 dimensões, 14 fatos (incluindo `fato_ifdata_2025_campos`) e 5 views analíticas (incluindo `view_resumo_prudencial_serie` conciliando `2014–2026`). A release ativa é apontada por `data/processed/current.json` e resolvida via `bacen_ifdata.utilities.releases.warehouse_path('gold')`. |
+| **Silver** | `data/interim/releases/<release-id>/silver_warehouse.duckdb` | Tabelas espelho dos relatórios históricos limpos e tipados (`2000–2024`), tabela `ifdata_2025_campos` (`2025+`) e tabela de controle/ledger `ifdata_control.applied_inputs`. |
+| **Gold** | `data/processed/releases/<release-id>/gold_warehouse.duckdb` | 13 dimensões, 14 fatos (incluindo `fato_ifdata_2025_campos`), 5 views analíticas (incluindo `view_resumo_prudencial_serie`), 1 modelo intermediário e 10 seeds de domínio. |
 
-> Para operação do pipeline, variáveis de ambiente (`IFDATA_DATA_DIRECTORY`) e consumo em Python, consulte [Guia de Uso](USAGE.md). Para o catálogo completo de tabelas e regras contábeis do IF.data, veja [Catálogo de Dados](DATA_CATALOG.md), [Regras de Domínio](DOMAIN_RULES.md) e [Cookbook de Consultas](COOKBOOK.md).
+A release ativa é apontada por `data/processed/current.json` e resolvida em Python por `bacen_ifdata.utilities.releases.warehouse_path('gold')`. Para operação do pipeline, variáveis de ambiente e consumo analítico, consulte [Guia de Uso](USAGE.md), [Catálogo de Dados](DATA_CATALOG.md), [Regras de Domínio](DOMAIN_RULES.md) e [Cookbook de Consultas](COOKBOOK.md).
 
 ## Modelagem Dimensional (Gold Layer)
 
-> Para um detalhamento técnico profundo sobre como cada tabela é gerada, leia [Processo de Geração da Camada Gold](GOLD_LAYER_PROCESS.md).
-
-Adotamos a metodologia de Kimball para construção do Data Warehouse.
+> Para o passo a passo interno de geração de dimensões, unpivot de crédito e lista dos testes de reconciliação, consulte [Processo de Geração da Camada Gold](GOLD_LAYER_PROCESS.md).
 
 ### Diagrama Conceitual
 
 ```mermaid
 erDiagram
-    FACT_BALANCO_PATRIMONIAL }|..|| DIM_INSTITUICAO : "refere-se a"
-    FACT_BALANCO_PATRIMONIAL }|..|| DIM_TEMPO : "ocorre em"
-    FACT_CARTEIRA_CREDITO }|..|| DIM_INSTITUICAO : "refere-se a"
-    FACT_CARTEIRA_CREDITO }|..|| DIM_TEMPO : "ocorre em"
-    FACT_CARTEIRA_CREDITO }|..|| DIM_PRODUTO : "classificado por"
-    FACT_CARTEIRA_CREDITO }|..|| DIM_RISCO : "tem nivel de"
+    FATO_BALANCO_PATRIMONIAL }|..|| DIM_INSTITUICAO : "refere-se a"
+    FATO_BALANCO_PATRIMONIAL }|..|| DIM_TEMPO : "ocorre em"
+    FATO_CARTEIRA_CREDITO_PRODUTO }|..|| DIM_INSTITUICAO : "refere-se a"
+    FATO_CARTEIRA_CREDITO_PRODUTO }|..|| DIM_TEMPO : "ocorre em"
+    FATO_CARTEIRA_CREDITO_PRODUTO }|..|| DIM_PRODUTO_CREDITO : "classificado por"
+    FATO_CARTEIRA_CREDITO_PRODUTO }|..|| DIM_FAIXA_VENCIMENTO : "vence em"
+    FATO_RISCO_CREDITO }|..|| DIM_INSTITUICAO : "refere-se a"
+    FATO_RISCO_CREDITO }|..|| DIM_TEMPO : "ocorre em"
+    FATO_RISCO_CREDITO }|..|| DIM_RISCO : "classificado em"
+    FATO_IFDATA_2025_CAMPOS }|..|| DIM_TEMPO : "ocorre em"
 
     DIM_INSTITUICAO {
-        string id_instituicao PK
-        string nome
-        string tipo_instituicao
-        string segmento
+        varchar id_instituicao PK
+        bigint codigo_origem
+        varchar nome
+        varchar tipo_instituicao
+        varchar tipo_relatorio_bcb
     }
 
     DIM_TEMPO {
         int id_data PK
+        date data
         int ano
         int trimestre
         int mes
     }
 
-    FACT_BALANCO_PATRIMONIAL {
-        string id_instituicao FK
+    FATO_BALANCO_PATRIMONIAL {
+        varchar id_instituicao FK
         int id_data FK
         double ativo_total
         double patrimonio_liquido
         double captacoes
     }
+
+    FATO_IFDATA_2025_CAMPOS {
+        int id_data FK
+        varchar escopo
+        varchar relatorio
+        varchar campo_original
+        decimal valor_numerico
+    }
 ```
 
 ### Decisões de Design
 
-#### 1. Unificação de Instituições (`dim_instituicao`)
+#### 1. Unificação de Instituições e Chave Surrogada (`dim_instituicao`)
 
-Os relatórios do Bacen separam as instituições em categorias (Conglomerados Prudenciais, Financeiros, Instituições Individuais). No entanto, para análise, frequentemente queremos ver o "Sistema Financeiro" como um todo.
+Os relatórios do IF.data publicam a mesma instituição sob diferentes visões de consolidação (Conglomerado Prudencial, Conglomerado Financeiro, Instituições Individuais e Câmbio).
 
-* **Transformação**: Utilizamos `UNION ALL` para combinar as tabelas de resumo (`summary`) de todos os tipos de instituições.
-* **Chave Surrogada (Surrogate Key)**: Geramos um `id_instituicao` usando `MD5(CAST(codigo_origem AS VARCHAR))` para garantir unicidade e consistência através das cargas, evitando colisões se códigos se repetirem entre sistemas legados (embora o código Bacen costume ser único).
+- **Chave surrogada composta (`id_instituicao`):** gerada pela macro `generate_instituicao_id('codigo_origem', 'tipo_instituicao')` como `md5(cast(cast(codigo_origem as bigint) as varchar) || tipo_instituicao)`. Incluir `tipo_instituicao` evita colisões entre visões distintas do mesmo código BCB.
+- **SCD Tipo 1 com preservação histórica nos fatos:** `dim_instituicao` mantém o registro mais recente e completo da instituição via `QUALIFY row_number() OVER (PARTITION BY id_instituicao ORDER BY data_base DESC, ...)` enquanto as tabelas fato contábeis preservam `nome_instituicao_historico` em cada data-base.
 
-#### 2. Dimensão de Tempo (`dim_tempo`)
+#### 2. Dimensão Temporal Numérica (`dim_tempo`)
 
-Ao invés de depender de datas em formato string (`"03/2023"`), criamos uma dimensão de tempo numérica.
+Em vez de depender apenas de datas textuais, `dim_tempo` expõe chave inteira `id_data` no formato `YYYYMMDD` (sempre dia `01` do mês de encerramento do trimestre: `03`, `06`, `09` ou `12`) acompanhada da coluna `data` (`DATE`) e de atributos pré-calculados (`ano`, `trimestre`, `mes`). As datas são coletadas tanto das tabelas históricas quanto de `ifdata_2025_campos`.
 
-* **Chave**: Inteiro no formato `YYYYMMDD` (ex: `20230301`).
-* **Facilidade**: Permite filtros rápidos por `ano`, `trimestre` sem necessidade de funções de data complexas em tempo de consulta.
+#### 3. Balanço Patrimonial Unificado (`fato_balanco_patrimonial`)
 
-#### 3. Fatos Unificados (`fato_balanco_patrimonial`)
+Os relatórios originais do Bacen separam Ativo e Passivo em arquivos distintos. O modelo Gold realiza `FULL OUTER JOIN` por `id_instituicao` e `id_data`, usando `COALESCE` nas chaves para preservar registros mesmo quando apenas um dos lados do balanço está presente em determinado trimestre.
 
-O balanço patrimonial é dividido em Ativo e Passivo nos arquivos originais.
+#### 4. Separação Metodológica para 2025 em Diante (`fato_ifdata_2025_campos`)
 
-* **Join**: Realizamos um `FULL OUTER JOIN` entre as tabelas de Ativo e Passivo baseados em `codigo` e `data_base`.
-* **Coalesce**: Campos chave usam `COALESCE` para garantir que o registro exista mesmo que um dos lados do balanço esteja ausente (o que seria uma anomalia de dados, mas o pipeline deve ser resiliente).
+Com a vigência da Resolução CMN nº 4.966/2021 em março de 2025, rubricas como provisões de crédito e classificação de risco deixaram de ser diretamente comparáveis ao padrão anterior. Em vez de forçar a união semântica de conceitos distintos, a camada Gold expõe todos os campos publicados de 2025+ em `fato_ifdata_2025_campos` e oferece `view_resumo_prudencial_serie` especificamente para os agregados comparáveis (`Ativo Total` e `Patrimônio Líquido` de Conglomerados Prudenciais), com a coluna explícita `regime_contabil`.
 
-## Detalhes das Transformações
+## Inventário dos Modelos dbt (`src/bacen_ifdata/data_analytics/models/gold/`)
 
-As transformações são definidas em arquivos SQL localizados em `src/bacen_ifdata/data_analytics/models/gold`.
+### Dimensões (13 tabelas + 1 intermediária)
 
-### Dimensões (`dim_*.sql`)
+- **Entidade e calendário:** `dim_instituicao`, `dim_tempo`, `dim_localizacao` e a intermediária `int_instituicao_enriquecida`.
+- **Atributos cadastrais (via seeds):** `dim_segmento`, `dim_consolidado`, `dim_controle`, `dim_classe_instituicao`.
+- **Dimensões de carteira de crédito (via seeds):** `dim_produto_credito`, `dim_faixa_vencimento`, `dim_atividade`, `dim_porte`, `dim_risco`, `dim_regiao`.
 
-| Tabela | Transformação Principal |
-| :--- | :--- |
-| `dim_instituicao` | Consolidação de 5 fontes (Prudencial, Financeiro, Individual, Câmbio, SCR Fallback). Normalização de localização e chaves de segmento. |
-| `dim_tempo` | Geração dinâmica de datas baseada nas datas distintas encontradas nas tabelas de fatos. |
-| `dim_produto_credito` | Mapeamento estático (Seed) normalizando nomes de produtos de crédito. |
-| `dim_risco` | Mapeamento de níveis de risco (AA-H, HH) para descrições legíveis. |
+### Fatos (14 tabelas) e Views (5 views)
 
-### Fatos (`fato_*.sql`)
+- **Fatos contábeis e prudenciais históricos (`2000–2024`):** `fato_resumo_financeiro`, `fato_balanco_patrimonial`, `fato_demonstracao_resultado`, `fato_capital_prudencial`.
+- **Fatos de carteira de crédito (`2012–2024`):** `fato_carteira_credito_produto`, `fato_carteira_credito_atividade`, `fato_carteira_credito_porte`, `fato_carteira_credito_indexador`, `fato_carteira_credito_totais`, `fato_risco_credito`, `fato_regiao_credito`, `fato_operacoes_clientes`.
+- **Fato cambial (`2014–2023`):** `fato_movimentacao_cambio` (valores em `US$ mil`).
+- **Fato do leiaute atual (`2025+`):** `fato_ifdata_2025_campos`.
+- **Views analíticas:** `view_resumo_financeiro_relatorios`, `view_balanco_patrimonial_relatorios`, `view_dre_relatorios`, `view_instituicoes_historico_nomes` e `view_resumo_prudencial_serie`.
 
-| Tabela | Transformação Principal |
-| :--- | :--- |
-| `fato_balanco_patrimonial` | Join de Assets + Liabilities. Seleção das colunas mais relevantes (Ativo Total, PL, Captações). |
-| `fato_demonstracao_resultado` | Consolidação de Income Statement. Foco em Lucro Líquido e Resultado Operacional. |
-| `fato_capital_prudencial` | Consolidação de informações de capital (Basileia, PR, Capital Principal) de conglomerados. |
-| `fato_movimentacao_cambio` | Dados de fluxo cambial (comercial, financeiro) por instituição. |
-| `fato_carteira_credito_*` | Tabelas "Narrow" (longas) segmentadas por Produto, Atividade, Risco, Indexador, etc. |
+## Como Estender o Projeto dbt
 
-## Como Atualizar ou Estender
+1. **Novos modelos Gold:** adicione o arquivo `.sql` em `src/bacen_ifdata/data_analytics/models/gold/`, documente colunas e testes em `schema.yml` e use CTEs (`WITH`) para isolar leitura da camada `silver` e regras de negócio.
+2. **Novas colunas na Silver:** colunas adicionadas aos schemas Python aparecem automaticamente nas tabelas Silver após o carregamento; exponha-as no modelo Gold correspondente e adicione testes de reconciliação em `src/bacen_ifdata/data_analytics/tests/reconciliacao/`.
+3. **Execução e validação:**
 
-O projeto segue a estrutura do **dbt (data build tool)**, embora possa ser executado diretamente via DuckDB se necessário.
-
-1. **Novas Dimensões**:
-    * Crie o arquivo `.sql` em `models/gold`.
-    * Defina a lógica de extração da camada `silver`.
-    * Recomenda-se usar CTEs (`WITH`) para limpar os dados antes do `SELECT` final.
-
-2. **Novas Colunas na Silver**:
-    * Se um novo dado foi adicionado ao scraper/schema Python, ele aparecerá automaticamente na tabela Silver.
-    * Atualize o SQL da camada Gold correspondente para incluir a nova coluna.
+   ```bash
+   cd src/bacen_ifdata/data_analytics
+   uv run --env-file ../../../.env dbt deps
+   uv run --env-file ../../../.env dbt build
+   ```
 
 ## Justificativa Tecnológica
 
-* **SQL Declarativo**: A lógica de negócio fica encapsulada em SQL, facilitando a leitura por analistas de dados e engenheiros de analytics.
-* **DuckDB**: Processamento vetorizado in-process. Permite transformar milhões de linhas em segundos na máquina local, sem necessidade de infraestrutura pesada (Spark/DW Cloud).
-* **Separação Silver/Gold**: Permite reprocessar a camada Gold (regras de negócio) sem precisar refazer o scraping ou parsing dos arquivos (camada Silver), economizando tempo e recursos.
+- **SQL declarativo com dbt:** concentra regras de negócio, linhagem e testes automatizados em arquivos versionados e legíveis por analistas financeiros e engenheiros de dados.
+- **DuckDB in-process:** processamento colunar vetorizado capaz de construir todo o histórico trimestral desde 2000 em segundos na máquina local, sem infraestrutura distribuída.
+- **Desacoplamento Silver/Gold:** permite evoluir ou reconstruir modelos analíticos e views sem refazer coleta Selenium ou parsing dos CSVs brutos.
