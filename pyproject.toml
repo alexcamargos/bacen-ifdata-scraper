@@ -183,10 +183,18 @@ ignore_missing_imports = true
 warn_unused_configs = true
 
 [tool.bumpversion]
-commit = false
-tag = false
-pre_commit_hooks = ["uv sync"]
+commit = true
+tag = true
+tag_name = "v{new_version}"
+tag_message = "Release v{new_version}"
+message = "chore(release): atualizar versão para {new_version}"
+pre_commit_hooks = ["uv sync", "git add uv.lock"]
 
 [[tool.bumpversion.files]]
 filename = "src/bacen_ifdata/utilities/version.py"
 serialize = ["MAJOR = {major}\nMINOR = {minor}\nMICRO = {patch}"]
+
+[[tool.bumpversion.files]]
+filename = "CITATION.cff"
+search = 'version: "{current_version}"'
+replace = 'version: "{new_version}"'
