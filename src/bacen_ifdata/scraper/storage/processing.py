@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: processing.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -63,7 +44,10 @@ def retry_file_lock(operation: Callable[[], T], artifact: Path) -> T:
 
 
 def move_artifact(
-    source: Path, destination: Path, *, replace: bool = False,
+    source: Path,
+    destination: Path,
+    *,
+    replace: bool = False,
 ) -> None:
     """Publish a file or directory despite short-lived filesystem locks.
 
@@ -72,8 +56,6 @@ def move_artifact(
         destination: Visible destination on the same volume.
         replace: Use atomic replacement for a mutable destination.
 
-    Returns:
-        None.
 
     Raises:
         OSError: The artifact could not be moved.
@@ -143,7 +125,9 @@ def ensure_directory(path: Path) -> None:
 
 
 def move_completed_download(
-    source: Path, destination: Path, timeout: int,
+    source: Path,
+    destination: Path,
+    timeout: int,
 ) -> None:
     """Wait for Firefox to release the finished export, then move it.
 
@@ -152,8 +136,6 @@ def move_completed_download(
         destination: Unique path for the completed export.
         timeout: Maximum time to wait, in seconds.
 
-    Returns:
-        None.
 
     Raises:
         TimeoutError: The expected file could not be moved before timeout.
@@ -176,9 +158,7 @@ def move_completed_download(
             previous = None
         time.sleep(0.25)
 
-    raise TimeoutError(
-        f'Firefox did not finish writing {source} within {timeout}s.'
-    )
+    raise TimeoutError(f'Firefox did not finish writing {source} within {timeout}s.')
 
 
 def check_file_already_downloaded(file: Path) -> bool:

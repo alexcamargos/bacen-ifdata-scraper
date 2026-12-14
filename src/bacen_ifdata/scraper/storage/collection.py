@@ -1,14 +1,4 @@
-"""Validate and version the original IF.data CSV exports.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
-"""
+"""Validate and version the original IF.data CSV exports."""
 
 import csv
 import json
@@ -58,8 +48,6 @@ def validate_report_csv(path: Path, expected_date: str) -> None:
         path: Original portal CSV, including any grouped headers or totals.
         expected_date: Reference month in MM/YYYY format.
 
-    Returns:
-        None.
 
     Raises:
         IfDataScraperException: The CSV is unreadable or has invalid data.
@@ -67,15 +55,14 @@ def validate_report_csv(path: Path, expected_date: str) -> None:
     dates: set[str] = set()
     try:
         file = retry_file_lock(
-            lambda: path.open(encoding='utf-8-sig', newline=''), path,
+            lambda: path.open(encoding='utf-8-sig', newline=''),
+            path,
         )
         with file as source:
             reader = csv.reader(source, delimiter=';')
             header = [cell.strip().casefold() for cell in next(reader, [])]
             if 'data' not in header or 'código' not in header:
-                raise IfDataScraperException(
-                    f'{path}: missing Data or Código in the IF.data header.'
-                )
+                raise IfDataScraperException(f'{path}: missing Data or Código in the IF.data header.')
             date_index = header.index('data')
             code_index = header.index('código')
             columns = len(header) - int(not header[-1])
@@ -87,25 +74,17 @@ def validate_report_csv(path: Path, expected_date: str) -> None:
                 if len(row) == columns + 1 and not row[-1]:
                     row.pop()
                 if len(row) != columns:
-                    raise IfDataScraperException(
-                        f'{path}: wrong column count on line {reader.line_num}'
-                    )
+                    raise IfDataScraperException(f'{path}: wrong column count on line {reader.line_num}')
                 date = row[date_index].strip()
                 if not REPORT_DATE.fullmatch(date):
-                    raise IfDataScraperException(
-                        f'{path}: invalid data-base on line {reader.line_num}.'
-                    )
+                    raise IfDataScraperException(f'{path}: invalid data-base on line {reader.line_num}.')
                 dates.add(date)
     except (OSError, UnicodeError, csv.Error) as error:
-        raise IfDataScraperException(
-            f'{path}: could not read the IF.data CSV headers or rows ({error})'
-        ) from error
+        raise IfDataScraperException(f'{path}: could not read the IF.data CSV headers or rows ({error})') from error
 
     if dates != {expected_date}:
         found = ', '.join(sorted(dates)) or 'no dated rows'
-        raise IfDataScraperException(
-            f'{path}: expected data-base {expected_date}, found {found}.'
-        )
+        raise IfDataScraperException(f'{path}: expected data-base {expected_date}, found {found}.')
 
 
 def legacy_report_inputs(directory: Path) -> dict[str, Path]:
@@ -118,11 +97,7 @@ def legacy_report_inputs(directory: Path) -> dict[str, Path]:
     Raises:
         OSError: The directory cannot be read.
     """
-    return {
-        path.stem: path
-        for path in directory.glob('*.csv')
-        if PERIOD.fullmatch(path.stem) and path.is_file()
-    }
+    return {path.stem: path for path in directory.glob('*.csv') if PERIOD.fullmatch(path.stem) and path.is_file()}
 
 
 def report_inputs(directory: Path) -> dict[str, Path]:
@@ -205,12 +180,12 @@ def publish_local_report(
         IfDataScraperException: The copied bytes differ from the source hash.
         OSError: The bundle cannot be published.
     """
-    name = (
-        f'{LOCAL_ARCHIVE_PREFIX}{checksum}' if archive_only else LOCAL_VERSION
-    )
+    name = f'{LOCAL_ARCHIVE_PREFIX}{checksum}' if archive_only else LOCAL_VERSION
     version = source.with_suffix('') / name
     return _publish_bundle(
-        source, version, scratch,
+        source,
+        version,
+        scratch,
         {
             'source_type': 'local_csv',
             'source_path': source.relative_to(raw_root).as_posix(),
@@ -253,9 +228,7 @@ def _publish_bundle(
         retry_file_lock(lambda: copyfile(source, csv_path), source)
         checksum = report_checksum(csv_path)
         if expected_checksum is not None and checksum != expected_checksum:
-            raise IfDataScraperException(
-                f'Original changed during copy: {source}'
-            )
+            raise IfDataScraperException(f'Original changed during copy: {source}')
         metadata = {
             **provenance,
             'institution': destination.parent.parent.name,
@@ -264,7 +237,8 @@ def _publish_bundle(
             'sha256': checksum,
         }
         (bundle / 'metadata.json').write_text(
-            json.dumps(metadata, indent=2) + '\n', encoding='utf-8',
+            json.dumps(metadata, indent=2) + '\n',
+            encoding='utf-8',
         )
         move_artifact(bundle, version)
     return version / 'report.csv'

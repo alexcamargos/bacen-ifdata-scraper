@@ -1,12 +1,4 @@
-"""Consolidate published IF.data CSVs without converting financial values.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Consolidate published IF.data CSVs without converting financial values."""
 
 import csv
 from collections import Counter
@@ -48,21 +40,15 @@ def read_report_layout(
     groups = [header]
     first_row = []
     for row in reader:
-        if len(row) > code_index and INSTITUTION_CODE.fullmatch(
-            row[code_index].strip()
-        ):
+        if len(row) > code_index and INSTITUTION_CODE.fullmatch(row[code_index].strip()):
             first_row = row
             break
-        if (
-            len(row) in {len(header), len(header) + 1}
-            and not any(row[:date_index + 1])
-            and any(row[date_index + 1:])
-        ):
-            groups.append(row[:len(header)])
+        if len(row) in {len(header), len(header) + 1} and not any(row[: date_index + 1]) and any(row[date_index + 1 :]):
+            groups.append(row[: len(header)])
 
     labels = []
     ancestors = [''] * len(groups)
-    for cells in zip(*groups):
+    for cells in zip(*groups, strict=True):
         populated = [index for index, value in enumerate(cells) if value]
         if not populated:
             labels.append('')
@@ -70,8 +56,8 @@ def read_report_layout(
         last = populated[-1]
         for index in populated:
             ancestors[index] = cells[index]
-            ancestors[index + 1:] = [''] * (len(groups) - index - 1)
-        labels.append(' / '.join(filter(None, ancestors[:last + 1])))
+            ancestors[index + 1 :] = [''] * (len(groups) - index - 1)
+        labels.append(' / '.join(filter(None, ancestors[: last + 1])))
     return labels, code_index, chain((first_row,), reader)
 
 
@@ -88,8 +74,6 @@ def consolidate_reports(
         destination: CSV in the interim layer.
         raw_root: Root used to record each row's source path.
         scratch: Directory used to stage the output before publication.
-    Returns:
-        None.
     Raises:
         IfDataScraperException: An original does not match its reference month.
         OSError: An original could not be read or output could not be saved.
@@ -142,12 +126,10 @@ def consolidate_reports(
                 with path.open(encoding='utf-8-sig', newline='') as source:
                     _, code_index, rows = read_report_layout(source)
                     for row in rows:
-                        if len(row) <= code_index or not (
-                            INSTITUTION_CODE.fullmatch(row[code_index].strip())
-                        ):
+                        if len(row) <= code_index or not (INSTITUTION_CODE.fullmatch(row[code_index].strip())):
                             continue
                         values = [''] * len(output_columns)
-                        for column, value in zip(columns, row):
+                        for column, value in zip(columns, row, strict=False):
                             values[column] = value
                         writer.writerow([period, origin, *values])
         move_artifact(stage, destination, replace=True)

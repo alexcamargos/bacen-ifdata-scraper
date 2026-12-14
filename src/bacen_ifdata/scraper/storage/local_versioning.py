@@ -1,12 +1,4 @@
-"""Import existing IF.data exports into the immutable raw archive.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Import existing IF.data exports into the immutable raw archive."""
 
 import json
 from pathlib import Path
@@ -40,11 +32,7 @@ def _has_version(directory: Path, checksum: str) -> bool:
     for manifest in directory.glob('*/metadata.json'):
         version = manifest.with_name('report.csv')
         metadata = json.loads(manifest.read_text(encoding='utf-8'))
-        if (
-            metadata['sha256'] == checksum
-            and version.is_file()
-            and report_checksum(version) == checksum
-        ):
+        if metadata['sha256'] == checksum and version.is_file() and report_checksum(version) == checksum:
             return True
     return False
 
@@ -65,8 +53,6 @@ def version_local_reports(
         institution: Optional institutional scope directory name.
         report: Optional report directory name.
         period: Optional reference month in YYYY-MM.
-    Returns:
-        None.
     Raises:
         IfDataScraperException: A month lacks a valid original or publication
             could not be completed.
@@ -113,11 +99,17 @@ def version_local_reports(
                     continue
                 archive_only = selected != source
                 publish_local_report(
-                    source, raw_root, scratch, checksum,
+                    source,
+                    raw_root,
+                    scratch,
+                    checksum,
                     archive_only=archive_only,
                 )
             except (
-                IfDataScraperException, KeyError, OSError, TypeError,
+                IfDataScraperException,
+                KeyError,
+                OSError,
+                TypeError,
                 ValueError,
             ) as error:
                 logger.warning(f'Could not version {source}: {error}')

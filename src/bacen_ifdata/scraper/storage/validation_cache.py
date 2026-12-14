@@ -1,12 +1,4 @@
-"""Cache structural validation for unchanged originals in scratch.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Cache structural validation for unchanged originals in scratch."""
 
 import json
 from hashlib import sha256
@@ -31,8 +23,6 @@ class ValidationCache:
         scratch: Directory allowed to contain disposable data.
     Returns:
         A validation cache for the raw data directory.
-    Raises:
-        None.
     """
 
     def __init__(self, root: Path, scratch: Path) -> None:
@@ -41,10 +31,6 @@ class ValidationCache:
         Args:
             root: Raw data directory to index.
             scratch: Directory allowed to contain disposable data.
-        Returns:
-            None.
-        Raises:
-            None.
         """
         self._root = root
         identity = sha256(str(root.resolve()).encode()).hexdigest()[:16]
@@ -76,12 +62,20 @@ class ValidationCache:
         """
         stat = path.stat()
         return [
-            stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns,
-            stat.st_ctime_ns, period,
+            stat.st_dev,
+            stat.st_ino,
+            stat.st_size,
+            stat.st_mtime_ns,
+            stat.st_ctime_ns,
+            period,
         ]
 
     def validate(
-        self, path: Path, period: str, *, force: bool = False,
+        self,
+        path: Path,
+        period: str,
+        *,
+        force: bool = False,
     ) -> None:
         """Validate the dated file unless its validation is still current.
 
@@ -89,8 +83,6 @@ class ValidationCache:
             path: Active raw CSV.
             period: Reference month in YYYY-MM format.
             force: Read the original even if it matches the cached signature.
-        Returns:
-            None.
         Raises:
             IfDataScraperException: The CSV is invalid or changed mid-read.
             OSError: The original is inaccessible.
@@ -119,10 +111,6 @@ class ValidationCache:
         Args:
             path: Published CSV that the collector validated before commit.
             period: Reference month in YYYY-MM format.
-        Returns:
-            None.
-        Raises:
-            None.
         """
         try:
             key = path.relative_to(self._root).as_posix()
@@ -132,25 +120,22 @@ class ValidationCache:
             logger.warning(f'Could not cache validation for {path}: {error}')
 
     def save(self) -> None:
-        """Persist validated entries together with an atomic replacement.
-
-        Args:
-            None.
-        Returns:
-            None.
-        Raises:
-            None.
-        """
+        """Persist validated entries together with an atomic replacement."""
         if not self._changed:
             return
         try:
             self._file.parent.mkdir(parents=True, exist_ok=True)
             with TemporaryDirectory(dir=self._file.parent) as stage:
                 draft = Path(stage) / self._file.name
-                draft.write_text(json.dumps({
-                    'version': CACHE_VERSION,
-                    'files': self._records,
-                }), encoding='utf-8')
+                draft.write_text(
+                    json.dumps(
+                        {
+                            'version': CACHE_VERSION,
+                            'files': self._records,
+                        }
+                    ),
+                    encoding='utf-8',
+                )
                 move_artifact(draft, self._file, replace=True)
         except OSError as error:
             logger.warning(f'Could not save CSV validation cache: {error}')
