@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: reports.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Report Type Definitions for Bacen IF.data AutoScraper & Data Manager
 
@@ -49,15 +30,7 @@ from bacen_ifdata.scraper.institutions import InstitutionType
 
 
 class ReportsPrudentialConglomerates(StrEnum):
-    """Reports published for the prudential scope.
-
-    Args:
-        None.
-    Returns:
-        None.
-    Raises:
-        None.
-    """
+    """Reports published for the prudential scope."""
 
     SUMMARY = 'Resumo'
     ASSETS = 'Ativo'
@@ -68,41 +41,22 @@ class ReportsPrudentialConglomerates(StrEnum):
 
 
 class ReportsCurrentPrudential(StrEnum):
-    """Credit reports introduced in the prudential scope from 2025.
-
-    Args:
-        None.
-    Returns:
-        None.
-    Raises:
-        None.
-    """
+    """Credit reports introduced in the prudential scope from 2025."""
 
     PORTFOLIO_INDIVIDUALS_TYPE_MATURITY = (
-        'Carteira de crédito ativa Pessoa Física - modalidade e prazo '
-        'de vencimento'
+        'Carteira de crédito ativa Pessoa Física - modalidade e prazo ' 'de vencimento'
     )
     PORTFOLIO_LEGAL_PERSON_TYPE_MATURITY = (
-        'Carteira de crédito ativa Pessoa Jurídica - modalidade e prazo '
-        'de vencimento'
+        'Carteira de crédito ativa Pessoa Jurídica - modalidade e prazo ' 'de vencimento'
     )
     PORTFOLIO_LEGAL_PERSON_ECONOMIC_ACTIVITY = (
-        'Carteira de crédito ativa Pessoa Jurídica - por atividade '
-        'econômica (CNAE)'
+        'Carteira de crédito ativa Pessoa Jurídica - por atividade ' 'econômica (CNAE)'
     )
-    PORTFOLIO_LEGAL_PERSON_BUSINESS_SIZE = (
-        'Carteira de crédito ativa Pessoa Jurídica - por porte do tomador'
-    )
-    PORTFOLIO_NUMBER_CLIENTS_OPERATIONS = (
-        'Carteira de crédito ativa - quantidade de clientes e de operações'
-    )
+    PORTFOLIO_LEGAL_PERSON_BUSINESS_SIZE = 'Carteira de crédito ativa Pessoa Jurídica - por porte do tomador'
+    PORTFOLIO_NUMBER_CLIENTS_OPERATIONS = 'Carteira de crédito ativa - quantidade de clientes e de operações'
     PORTFOLIO_INDEXER = 'Carteira de crédito ativa - por indexador'
-    PORTFOLIO_GEOGRAPHIC_REGION = (
-        'Carteira de crédito ativa - por região geográfica'
-    )
-    PORTFOLIO_FINANCIAL_INSTRUMENTS = (
-        'Carteira de crédito ativa - por carteiras de instrumentos financeiros'
-    )
+    PORTFOLIO_GEOGRAPHIC_REGION = 'Carteira de crédito ativa - por região geográfica'
+    PORTFOLIO_FINANCIAL_INSTRUMENTS = 'Carteira de crédito ativa - por carteiras de instrumentos financeiros'
 
 
 class ReportsFinancialConglomerates(StrEnum):

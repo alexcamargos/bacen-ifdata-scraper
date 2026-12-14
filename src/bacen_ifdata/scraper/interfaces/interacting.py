@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: interacting.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Interface definitions for Bacen IF.data AutoScraper & Data Manager
 
@@ -148,8 +129,6 @@ class Browser:
         Args:
             wait_time (int): The maximum time to wait for the button to become clickable.
 
-        Returns:
-            None.
 
         Raises:
             TimeoutException: The selected report did not finish loading.
@@ -163,14 +142,16 @@ class Browser:
             raise
 
         WebDriverWait(self._driver, wait_time).until(
-            lambda driver: driver.execute_script(
-                'return typeof jQuery !== "undefined" && jQuery.active === 0;'
-            )
+            lambda driver: driver.execute_script('return typeof jQuery !== "undefined" && jQuery.active === 0;')
         )
         self._ensure_clickable(wait_time, By.ID, 'aExportCsv')
 
     def export_historical_report(
-        self, target: HistoricalReport, wait_time: int, *, reuse: bool,
+        self,
+        target: HistoricalReport,
+        wait_time: int,
+        *,
+        reuse: bool,
     ) -> bytes:
         """Run the historical portal's native CSV export.
 
@@ -185,5 +166,8 @@ class Browser:
             WebDriverException: The browser failed during export.
         """
         return export_historical_csv(
-            self._driver, target, wait_time, reuse=reuse,
+            self._driver,
+            target,
+            wait_time,
+            reuse=reuse,
         )

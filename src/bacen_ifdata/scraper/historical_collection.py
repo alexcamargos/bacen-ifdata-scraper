@@ -1,12 +1,4 @@
-"""Plan and resume IF.data CSV collection.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Plan and resume IF.data CSV collection."""
 
 from collections.abc import Callable
 from enum import StrEnum
@@ -33,7 +25,11 @@ InputKey = tuple[InstitutionType, StrEnum, str]
 
 
 def _valid(
-    cache: ValidationCache, path: Path, period: str, *, force: bool,
+    cache: ValidationCache,
+    path: Path,
+    period: str,
+    *,
+    force: bool,
 ) -> bool:
     """Check a local export and report invalid originals for recollection.
 
@@ -44,8 +40,6 @@ def _valid(
         force: Read the file even if previously validated.
     Returns:
         Whether the original is structurally valid for the period.
-    Raises:
-        None.
     """
     try:
         cache.validate(path, period, force=force)
@@ -83,11 +77,14 @@ def _collect(
     for attempt in (1, 2):
         try:
             contents = session.export_historical_report(
-                selection, fresh=attempt == 2,
+                selection,
+                fresh=attempt == 2,
             )
             receipt.write_bytes(contents)
             return publish_export(
-                receipt, destination, existing,
+                receipt,
+                destination,
+                existing,
                 source_selection={
                     'institution_id': selection.institution_id,
                     'report_id': selection.report_id,
@@ -98,6 +95,7 @@ def _collect(
             if attempt == 2:
                 raise
             logger.warning(f'Retrying {destination}: {error}')
+    raise IfDataScraperException(f'Could not collect {destination}.')
 
 
 def run_historical_collection(
@@ -118,8 +116,6 @@ def run_historical_collection(
         refresh: Export the selected month again to look for revisions.
         repair: Revalidate and recollect only invalid local originals.
         include_current: Discover reports from 2025 onward as well.
-    Returns:
-        None.
     Raises:
         ValueError: The requested period or selection is invalid.
         IfDataScraperException: The catalog or one or more exports failed.
@@ -128,9 +124,7 @@ def run_historical_collection(
     if period and not PERIOD.fullmatch(period):
         raise ValueError(f'Invalid IF.data reference month: {period}.')
     if period and period > historical_end and not include_current:
-        raise ValueError(
-            f'Historical IF.data collection ends at {historical_end}.'
-        )
+        raise ValueError(f'Historical IF.data collection ends at {historical_end}.')
 
     root = Config.DOWNLOAD_DIRECTORY
     scratch = Config.SCRATCH_DIRECTORY
@@ -141,18 +135,14 @@ def run_historical_collection(
         for month, path in report_inputs(
             root / institution.name.lower() / report.name.lower(),
         ).items()
-        if (include_current or month <= historical_end)
-        and (period is None or period == month)
+        if (include_current or month <= historical_end) and (period is None or period == month)
     }
     target_set = set(targets)
 
     try:
         repairs = set()
         if repair:
-            repairs = {
-                key for key, path in inventory.items()
-                if not _valid(cache, path, key[2], force=True)
-            }
+            repairs = {key for key, path in inventory.items() if not _valid(cache, path, key[2], force=True)}
             if not repairs:
                 logger.info('No invalid originals found in the selection.')
                 return
@@ -160,17 +150,12 @@ def run_historical_collection(
         periods = {key[2] for key in repairs} if repair else {period}
         historical = (
             historical_reports(Config.TIMEOUT)
-            if any(
-                month is None or month <= historical_end for month in periods
-            )
+            if any(month is None or month <= historical_end for month in periods)
             else []
         )
         current = (
             historical_reports(Config.TIMEOUT, current=True)
-            if include_current
-            and any(
-                month is None or month > historical_end for month in periods
-            )
+            if include_current and any(month is None or month > historical_end for month in periods)
             else []
         )
         advertised = {
@@ -178,8 +163,7 @@ def run_historical_collection(
             for item in chain(historical, current)
             if (item.institution, item.report) in target_set
             and (period is None or item.period == period)
-            and (not repair or (item.institution, item.report, item.period)
-                 in repairs)
+            and (not repair or (item.institution, item.report, item.period) in repairs)
         }
         if not repair and not advertised:
             date_filter = period or 'all periods'
@@ -191,9 +175,9 @@ def run_historical_collection(
             for institution, report, month in sorted(unavailable)
         ]
         pending = {
-            key: item for key, item in advertised.items()
-            if refresh or repair or key not in inventory
-            or not _valid(cache, inventory[key], item.period, force=False)
+            key: item
+            for key, item in advertised.items()
+            if refresh or repair or key not in inventory or not _valid(cache, inventory[key], item.period, force=False)
         }
         logger.info(
             f'IF.data catalog: {len(advertised)} selected, '
@@ -213,13 +197,14 @@ def run_historical_collection(
                 for key, selection in pending.items():
                     try:
                         path, published = _collect(
-                            session, selection, inventory.get(key), receipt,
+                            session,
+                            selection,
+                            inventory.get(key),
+                            receipt,
                         )
                     except (IfDataScraperException, OSError) as error:
                         outcome = (
-                            f'{selection.institution.name}/'
-                            f'{selection.report.name}/{selection.period}: '
-                            f'{error}'
+                            f'{selection.institution.name}/' f'{selection.report.name}/{selection.period}: ' f'{error}'
                         )
                         logger.warning(outcome)
                         failed.append(outcome)
@@ -233,8 +218,6 @@ def run_historical_collection(
             f'{unchanged_count} identical exports, {len(failed)} failures.'
         )
         if failed:
-            raise IfDataScraperException(
-                f'{len(failed)} pending exports:\n' + '\n'.join(failed)
-            )
+            raise IfDataScraperException(f'{len(failed)} pending exports:\n' + '\n'.join(failed))
     finally:
         cache.save()

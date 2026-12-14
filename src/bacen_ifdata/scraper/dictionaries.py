@@ -1,12 +1,4 @@
-"""Download the official current IF.data column dictionaries.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Download the official current IF.data column dictionaries."""
 
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -47,10 +39,7 @@ def _metadata_fallback(target: HistoricalReport) -> tuple[str, bytes]:
         f"{pdf_file.removesuffix('_0.pdf')}.json",
         f'{directory}/info{month}.json',
     )
-    urls = [
-        METADATA_ENDPOINT + '?' + urlencode({'nomeArquivo': name})
-        for name in names
-    ]
+    urls = [METADATA_ENDPOINT + '?' + urlencode({'nomeArquivo': name}) for name in names]
     with urlopen(urls[0], timeout=Config.TIMEOUT) as response:
         report = json.load(response)
     with urlopen(urls[1], timeout=Config.TIMEOUT) as response:
@@ -71,7 +60,9 @@ def _metadata_fallback(target: HistoricalReport) -> tuple[str, bytes]:
 
 
 def _download_pdf(
-    target: HistoricalReport, root: Path, scratch: Path,
+    target: HistoricalReport,
+    root: Path,
+    scratch: Path,
 ) -> dict[str, str | int]:
     """Save the official PDF or its structured column definitions.
 
@@ -90,20 +81,14 @@ def _download_pdf(
         raise IfDataScraperException(f'Missing PDF source for {target}.')
     query = urlencode({'nomeArquivo': target.pdf_file})
     url = f'{PDF_ENDPOINT}?{query}'
-    relative = (
-        Path(target.period) / target.institution.name.lower()
-        / f'{target.report.name.lower()}.pdf'
-    )
+    relative = Path(target.period) / target.institution.name.lower() / f'{target.report.name.lower()}.pdf'
     pdf_url = url
     file_format = 'pdf'
     for attempt in (1, 2):
         try:
             with urlopen(url, timeout=Config.TIMEOUT) as response:
                 contents = response.read()
-            if not (
-                contents.startswith(b'%PDF-')
-                and contents.rstrip().endswith(b'%%EOF')
-            ):
+            if not (contents.startswith(b'%PDF-') and contents.rstrip().endswith(b'%%EOF')):
                 raise IfDataScraperException(f'Invalid PDF received: {url}')
         except (IfDataScraperException, OSError, HTTPException) as error:
             if attempt == 2:
@@ -126,14 +111,20 @@ def _download_pdf(
             stage.write_bytes(contents)
             move_artifact(stage, destination, replace=True)
     return {
-        'path': relative.as_posix(), 'url': url, 'sha256': checksum,
-        'format': file_format, 'pdf_url': pdf_url,
-        'institution_id': target.institution_id, 'report_id': target.report_id,
+        'path': relative.as_posix(),
+        'url': url,
+        'sha256': checksum,
+        'format': file_format,
+        'pdf_url': pdf_url,
+        'institution_id': target.institution_id,
+        'report_id': target.report_id,
     }
 
 
 def download_dictionaries(
-    *, period: str | None = None, institution: str | None = None,
+    *,
+    period: str | None = None,
+    institution: str | None = None,
     report: str | None = None,
 ) -> None:
     """Collect current dictionaries and update the source manifest.
@@ -142,26 +133,21 @@ def download_dictionaries(
         period: Optional YYYY-MM reference month.
         institution: Optional name of an institutional scope.
         report: Optional name of a report.
-    Returns:
-        None.
     Raises:
         ValueError: No published report matches the selection.
         IfDataScraperException: At least one PDF could not be downloaded.
         OSError: A local artifact could not be published.
     """
     targets = [
-        item for item in historical_reports(Config.TIMEOUT, current=True)
+        item
+        for item in historical_reports(Config.TIMEOUT, current=True)
         if (period is None or item.period == period)
-        and (
-            institution is None or item.institution.name == institution.upper()
-        )
+        and (institution is None or item.institution.name == institution.upper())
         and (report is None or item.report.name == report.upper())
     ]
     if not targets:
         raise ValueError('No IF.data dictionaries match the selection.')
-    root = (
-        Config.BASE_DIRECTORY / 'docs' / 'dicionario_dados' / '2025_em_diante'
-    )
+    root = Config.BASE_DIRECTORY / 'docs' / 'dicionario_dados' / '2025_em_diante'
     scratch = Config.SCRATCH_DIRECTORY
     scratch.mkdir(parents=True, exist_ok=True)
     manifest_path = root / 'manifesto.json'
@@ -170,24 +156,25 @@ def download_dictionaries(
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
     failures = []
     with ThreadPoolExecutor(max_workers=4) as executor:
-        jobs = {
-            target: executor.submit(_download_pdf, target, root, scratch)
-            for target in targets
-        }
+        jobs = {target: executor.submit(_download_pdf, target, root, scratch) for target in targets}
         for target, job in jobs.items():
             try:
                 document = job.result()
             except (
-                IfDataScraperException, OSError, HTTPException, KeyError,
-                TypeError, ValueError,
+                IfDataScraperException,
+                OSError,
+                HTTPException,
+                KeyError,
+                TypeError,
+                ValueError,
             ) as error:
                 logger.warning(f'Failed dictionary {target.pdf_file}: {error}')
                 failures.append(target.pdf_file or target.period)
             else:
                 manifest.pop(
-                    Path(str(document['path'])).with_suffix(
-                        '.json' if document['format'] == 'pdf' else '.pdf'
-                    ).as_posix(),
+                    Path(str(document['path']))
+                    .with_suffix('.json' if document['format'] == 'pdf' else '.pdf')
+                    .as_posix(),
                     None,
                 )
                 manifest[str(document['path'])] = document
@@ -199,8 +186,6 @@ def download_dictionaries(
                 encoding='utf-8',
             )
             move_artifact(stage, manifest_path, replace=True)
-    logger.info(
-        f'IF.data dictionaries: {len(targets) - len(failures)} acquired.'
-    )
+    logger.info(f'IF.data dictionaries: {len(targets) - len(failures)} acquired.')
     if failures:
         raise IfDataScraperException('\n'.join(failures))

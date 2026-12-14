@@ -1,12 +1,4 @@
-"""Read the catalogs published by the IF.data portals.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Read the catalogs published by the IF.data portals."""
 
 import json
 from dataclasses import dataclass
@@ -42,8 +34,6 @@ class HistoricalReport:
         pdf_file: Portuguese column dictionary path in the current portal.
     Returns:
         The report selection.
-    Raises:
-        None.
     """
 
     period: str
@@ -80,16 +70,18 @@ def _read_catalog(timeout: int, url: str | None = None) -> list[dict]:
             retryable = isinstance(
                 error,
                 (
-                    URLError, TimeoutError, ConnectionError, EOFError,
-                    HTTPException, ZlibError,
+                    URLError,
+                    TimeoutError,
+                    ConnectionError,
+                    EOFError,
+                    HTTPException,
+                    ZlibError,
                 ),
             )
             if isinstance(error, HTTPError):
                 retryable = error.code in {408, 500, 502, 503, 504}
             if not retryable or attempt == 2:
-                raise IfDataScraperException(
-                    f'Could not read {url}: {error}'
-                ) from error
+                raise IfDataScraperException(f'Could not read {url}: {error}') from error
             logger.warning(f'Retrying IF.data catalog {url}: {error}')
             sleep(1)
             continue
@@ -102,7 +94,9 @@ def _read_catalog(timeout: int, url: str | None = None) -> list[dict]:
 
 
 def historical_reports(
-    timeout: int, *, current: bool = False,
+    timeout: int,
+    *,
+    current: bool = False,
 ) -> list[HistoricalReport]:
     """Resolve supported targets by month from the published catalog.
 
@@ -128,32 +122,22 @@ def historical_reports(
         )
         for institution, reports in REPORTS.items()
     }
-    entries = (
-        _read_catalog(timeout, Config.CURRENT_CATALOG)
-        if current else _read_catalog(timeout)
-    )
+    entries = _read_catalog(timeout, Config.CURRENT_CATALOG) if current else _read_catalog(timeout)
     source_url = Config.CURRENT_URL if current else None
     selections = {}
     try:
         for entry in entries:
             date = str(entry['dt'])
             period = f'{date[:4]}-{date[4:]}'
-            if (
-                not PERIOD.fullmatch(period)
-                or (period > Config.HISTORICAL_END) != current
-            ):
+            if not PERIOD.fullmatch(period) or (period > Config.HISTORICAL_END) != current:
                 raise ValueError(f'unexpected reference month {date}')
 
             files = entry['files']
-            data_files = tuple(
-                file['f'] for file in files
-                if file['f'].rsplit('/', 1)[-1].startswith('dados')
-            )
+            data_files = tuple(file['f'] for file in files if file['f'].rsplit('/', 1)[-1].startswith('dados'))
             scopes = {
-                scope['id']: supported.get(
-                    ' '.join(scope['n'].split()).casefold()
-                )
-                for file in files for scope in file.get('sel', [])
+                scope['id']: supported.get(' '.join(scope['n'].split()).casefold())
+                for file in files
+                for scope in file.get('sel', [])
             }
             for file in files:
                 definition = file.get('trel')
@@ -172,26 +156,27 @@ def historical_reports(
                     key = (period, institution, report)
                     if key in selections or not data_files:
                         raise ValueError(f'invalid source selection for {key}')
-                    pdf = (
-                        file['f'].replace('.json', '_0.pdf')
-                        if current else None
-                    )
+                    pdf = file['f'].replace('.json', '_0.pdf') if current else None
                     selections[key] = HistoricalReport(
-                        period, institution, report, scope_id,
-                        definition['id'], data_files, source_url, pdf,
+                        period,
+                        institution,
+                        report,
+                        scope_id,
+                        definition['id'],
+                        data_files,
+                        source_url,
+                        pdf,
                     )
     except (AttributeError, KeyError, TypeError, ValueError) as error:
-        raise IfDataScraperException(
-            f'Invalid IF.data catalog for {source_url or Config.URL}: {error}'
-        ) from error
+        raise IfDataScraperException(f'Invalid IF.data catalog for {source_url or Config.URL}: {error}') from error
     if not selections:
-        raise IfDataScraperException(
-            f'No known reports in catalog for {source_url or Config.URL}.'
-        )
+        raise IfDataScraperException(f'No known reports in catalog for {source_url or Config.URL}.')
     return sorted(
         selections.values(),
         key=lambda target: (
-            target.period, target.institution_id, target.report_id,
+            target.period,
+            target.institution_id,
+            target.report_id,
         ),
         reverse=True,
     )

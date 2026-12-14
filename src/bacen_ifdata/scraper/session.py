@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: session.py
-#  Version: 0.0.2
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Session management for Bacen IF.data AutoScraper & Data Manager
 
@@ -81,7 +62,10 @@ class Session:
     """
 
     def __init__(
-        self, browser: BrowserProtocol, url: str, download_directory: Path,
+        self,
+        browser: BrowserProtocol,
+        url: str,
+        download_directory: Path,
     ) -> None:
         """Initializes a new instance of the Session class.
 
@@ -89,12 +73,6 @@ class Session:
             browser (BrowserProtocol): The browser instance for web interactions.
             url (str): The URL to open in the web session.
             download_directory: Dedicated Firefox download directory.
-
-        Returns:
-            None.
-
-        Raises:
-            None.
         """
 
         self._browser = browser
@@ -129,10 +107,6 @@ class Session:
     def open(self) -> None:
         """Open the source URL in the browser.
 
-        Args:
-            None.
-        Returns:
-            None.
         Raises:
             WebDriverException: The browser could not open the source.
         """
@@ -167,7 +141,10 @@ class Session:
         return self._browser.get_dropdown_options('ulDataBase')
 
     def download_reports(
-        self, data_base: str, institution_type: str, report_type: str,
+        self,
+        data_base: str,
+        institution_type: str,
+        report_type: str,
     ) -> Path:
         """Downloads reports from the IF.data tool.
 
@@ -204,13 +181,18 @@ class Session:
         filename = Cfg.DOWNLOAD_FILE_NAME
         receipt = Path(mkdtemp(dir=self._download_directory)) / filename
         move_completed_download(
-            self._download_directory / filename, receipt, Cfg.TIMEOUT,
+            self._download_directory / filename,
+            receipt,
+            Cfg.TIMEOUT,
         )
         self.session_data['reports_downloaded'] += 1
         return receipt
 
     def export_historical_report(
-        self, target: HistoricalReport, *, fresh: bool = False,
+        self,
+        target: HistoricalReport,
+        *,
+        fresh: bool = False,
     ) -> bytes:
         """Capture a report and keep its source data for adjacent exports.
 
@@ -230,7 +212,9 @@ class Session:
                 self._browser.initialize(url)
                 self._page_url = url
             contents = self._browser.export_historical_report(
-                target, Cfg.TIMEOUT, reuse=self._historical_scope == scope,
+                target,
+                Cfg.TIMEOUT,
+                reuse=self._historical_scope == scope,
             )
         except (IfDataScraperException, WebDriverException) as error:
             self._historical_scope = None
