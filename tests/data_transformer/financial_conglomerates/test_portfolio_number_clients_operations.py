@@ -27,9 +27,7 @@ def test_financial_conglomerates_portfolio_number_clients_operations_schema_stru
         'uf': TransformationType.CATEGORICAL,
         'regiao': TransformationType.CATEGORICAL,
         'data_base': TransformationType.DATE,
-        'quantidade_de_clientes_com_operacoes_ativas': (
-            TransformationType.INTEGER
-        ),
+        'quantidade_de_clientes_com_operacoes_ativas': (TransformationType.INTEGER),
         'quantidade_de_operacoes_ativas': TransformationType.INTEGER,
     }
 

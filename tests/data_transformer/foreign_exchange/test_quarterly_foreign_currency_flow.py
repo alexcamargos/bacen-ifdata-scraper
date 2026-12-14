@@ -26,43 +26,25 @@ def test_foreign_exchange_quarterly_foreign_currency_flow_schema_structure():
         'uf': TransformationType.CATEGORICAL,
         'regiao': TransformationType.CATEGORICAL,
         'data_base': TransformationType.DATE,
-        'operacoes_comerciais_compra_numero_operacoes': (
-            TransformationType.INTEGER
-        ),
+        'operacoes_comerciais_compra_numero_operacoes': (TransformationType.INTEGER),
         'operacoes_comerciais_compra_valor': TransformationType.NUMERIC,
-        'operacoes_comerciais_venda_numero_operacoes': (
-            TransformationType.INTEGER
-        ),
+        'operacoes_comerciais_venda_numero_operacoes': (TransformationType.INTEGER),
         'operacoes_comerciais_venda_valor': TransformationType.NUMERIC,
-        'operacoes_comerciais_total_numero_operacoes': (
-            TransformationType.INTEGER
-        ),
+        'operacoes_comerciais_total_numero_operacoes': (TransformationType.INTEGER),
         'operacoes_comerciais_total_valor': TransformationType.NUMERIC,
-        'operacoes_financeiras_compra_numero_operacoes': (
-            TransformationType.INTEGER
-        ),
+        'operacoes_financeiras_compra_numero_operacoes': (TransformationType.INTEGER),
         'operacoes_financeiras_compra_valor': TransformationType.NUMERIC,
-        'operacoes_financeiras_venda_numero_operacoes': (
-            TransformationType.INTEGER
-        ),
+        'operacoes_financeiras_venda_numero_operacoes': (TransformationType.INTEGER),
         'operacoes_financeiras_venda_valor': TransformationType.NUMERIC,
-        'operacoes_financeiras_total_numero_operacoes': (
-            TransformationType.INTEGER
-        ),
+        'operacoes_financeiras_total_numero_operacoes': (TransformationType.INTEGER),
         'operacoes_financeiras_total_valor': TransformationType.NUMERIC,
         'mercado_primario_total_numero_operacoes': TransformationType.INTEGER,
         'mercado_primario_total_valor': TransformationType.NUMERIC,
-        'mercado_interbancario_compra_numero_operacoes': (
-            TransformationType.INTEGER
-        ),
+        'mercado_interbancario_compra_numero_operacoes': (TransformationType.INTEGER),
         'mercado_interbancario_compra_valor': TransformationType.NUMERIC,
-        'mercado_interbancario_venda_numero_operacoes': (
-            TransformationType.INTEGER
-        ),
+        'mercado_interbancario_venda_numero_operacoes': (TransformationType.INTEGER),
         'mercado_interbancario_venda_valor': TransformationType.NUMERIC,
-        'mercado_interbancario_total_numero_operacoes': (
-            TransformationType.INTEGER
-        ),
+        'mercado_interbancario_total_numero_operacoes': (TransformationType.INTEGER),
         'mercado_interbancario_total_valor': TransformationType.NUMERIC,
         'total_geral_numero_operacoes': TransformationType.INTEGER,
         'total_geral_valor': TransformationType.NUMERIC,
