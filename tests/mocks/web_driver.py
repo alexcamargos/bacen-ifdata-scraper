@@ -1,7 +1,5 @@
 """Mocks for WebDriver interactions in tests."""
 
-from typing import Optional
-
 from selenium.common.exceptions import NoSuchElementException
 
 from .element import DelayedVisibilityMockElement, MockElement
@@ -21,7 +19,7 @@ class MockWebDriver:
     def __init__(self):
         """Initializes the MockWebDriver class."""
 
-        self.elements: dict[str, Optional[MockElement]] = {
+        self.elements: dict[str, MockElement | None] = {
             'clickable': MockElement(is_displayed=True, is_enabled=True),
             'unclickable': MockElement(is_displayed=True, is_enabled=False),
             'delayed': DelayedVisibilityMockElement(is_displayed=False, is_enabled=False, delay=2),

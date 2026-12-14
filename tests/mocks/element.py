@@ -1,24 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: element.py
-#  Version: 0.0.1
-#  Summary: Banco Central do Brasil IF.data Scraper
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
-from typing import Optional
-
 from .exception import ElementNotClickableException
 
 
@@ -42,7 +21,7 @@ class MockElement:
         is_enabled: bool = True,
         is_selected: bool = False,
         text: str = 'lore ipsum',
-        attributes: Optional[dict[str, str]] = None,
+        attributes: dict[str, str] | None = None,
     ):
         self._is_displayed = is_displayed
         self._is_enabled = is_enabled

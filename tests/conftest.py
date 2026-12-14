@@ -1,22 +1,12 @@
-# -*- coding: utf-8 -*-
 import sys
 from io import StringIO
 from pathlib import Path
-
-# Add tests directory to sys.path
-tests_dir = Path(__file__).parent
-if str(tests_dir) not in sys.path:
-    sys.path.insert(0, str(tests_dir))
-
 
 import pandas as pd
 import polars as pl
 import pytest
 
-# pylint: disable=import-outside-toplevel
 from .fixtures.mock_data import (
-    MOCK_COMPLEX_CSV_CONTENT_PROCESSED,
-    MOCK_COMPLEX_RAW_CSV_CONTENT,
     MOCK_FINANCIAL_CONGLOMERATES_ASSETS_CSV,
     MOCK_FINANCIAL_CONGLOMERATES_CAPITAL_INFORMATION_CSV,
     MOCK_FINANCIAL_CONGLOMERATES_CSV,
@@ -58,10 +48,13 @@ from .fixtures.mock_data import (
     MOCK_PRUDENTIAL_CONGLOMERATE_PORTFOLIO_NUMBER_CLIENTS_OPERATIONS_CSV,
     MOCK_PRUDENTIAL_CONGLOMERATE_PORTFOLIO_RISK_LEVEL_CSV,
     MOCK_PRUDENTIAL_CONGLOMERATE_SEGMENTATION_CSV,
-    MOCK_SIMPLE_RAW_CSV_CONTENT,
-    MOCK_SIMPLE_RAW_CSV_CONTENT_PROCESSED,
     MOCK_TRANSFORMER_INPUT_CSV,
 )
+
+# Add tests directory to sys.path
+tests_dir = Path(__file__).parent
+if str(tests_dir) not in sys.path:
+    sys.path.insert(0, str(tests_dir))
 
 
 @pytest.fixture
@@ -157,7 +150,7 @@ def mock_dataframe_from_csv():
 
             # Use csv_header if defined, otherwise fallback to column name (slug)
             csv_header = schema.get_raw_csv_header(column) if hasattr(schema, 'get_raw_csv_header') else None
-            
+
             if isinstance(csv_header, list):
                 csv_header = csv_header[0]
 
