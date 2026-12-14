@@ -1,32 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-
-# ------------------------------------------------------------------------------
-#  Name: capital_information.py
-#  Version: 0.0.1
-#
-#  Summary: Project Name
-#           Quick description of the project.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-# ------------------------------------------------------------------------------
-
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -38,10 +9,9 @@ Author: Alexsander Lopes Camargos
 License: MIT
 """
 
-from typing import Any, Final
+from typing import Any, ClassVar
 
 from bacen_ifdata.data_transformer.schemas.base_schema import BaseSchema
-
 
 PR_HEADER = 'Patrimônio de Referência para Comparação com o RWA'
 RWA_HEADER = 'Ativos Ponderados pelo Risco (RWA)'
@@ -53,7 +23,7 @@ class PrudentialConglomerateCapitalInformationSchema(BaseSchema):
     conglomerados prudenciais, enriquecido com metadados do dicionário de dados.
     """
 
-    SCHEMA_DEFINITION: Final[dict[str, dict[str, Any]]] = {
+    SCHEMA_DEFINITION: ClassVar[dict[str, dict[str, Any]]] = {
         'instituicao': {
             'description': 'Nome da instituição ou conglomerado no cadastro do Banco Central.',
             'type': 'text',
@@ -177,8 +147,7 @@ class PrudentialConglomerateCapitalInformationSchema(BaseSchema):
             'description': 'Soma das parcelas do Capital Principal e Capital Complementar.',
             'type': 'numeric',
             'raw_csv_header': (
-                f'{PR_HEADER} - Patrimônio de Referência Nível I '
-                'para Comparação com RWA (c) = (a) + (b)'
+                f'{PR_HEADER} - Patrimônio de Referência Nível I ' 'para Comparação com RWA (c) = (a) + (b)'
             ),
         },
         'capital_nivel_ii': {
@@ -242,12 +211,9 @@ class PrudentialConglomerateCapitalInformationSchema(BaseSchema):
             'description': 'Parcela do RWA referente à exposição ao risco de mercado.',
             'type': 'numeric',
             'raw_csv_header': [
-                f'{RWA_HEADER} - RWA para Risco de Mercado (g) = '
-                '(g1) + (g2) + (g3) + (g4)',
-                f'{RWA_HEADER} - RWA para Risco de Mercado (g) = '
-                '(g1) + (g2) + (g3) + (g4) + (g5)',
-                f'{RWA_HEADER} - RWA para Risco de Mercado (g) = '
-                '(g1) + (g2) + (g3) + (g4) + (g5) + (g6)',
+                f'{RWA_HEADER} - RWA para Risco de Mercado (g) = ' '(g1) + (g2) + (g3) + (g4)',
+                f'{RWA_HEADER} - RWA para Risco de Mercado (g) = ' '(g1) + (g2) + (g3) + (g4) + (g5)',
+                f'{RWA_HEADER} - RWA para Risco de Mercado (g) = ' '(g1) + (g2) + (g3) + (g4) + (g5) + (g6)',
             ],
         },
         'rwa_risco_operacional': {
@@ -318,7 +284,8 @@ class PrudentialConglomerateCapitalInformationSchema(BaseSchema):
             'description': 'Relação entre o Ativo Permanente e o Patrimônio de Referência.',
             'type': 'percentage',
             'raw_csv_header': [
-                'Índice de Imobilização (o)', 'Índice de Imobilização (p)',
+                'Índice de Imobilização (o)',
+                'Índice de Imobilização (p)',
                 'Índice de Imobilização (q)',
             ],
         },

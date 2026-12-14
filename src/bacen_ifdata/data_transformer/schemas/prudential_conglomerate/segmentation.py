@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: segmentation.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -28,7 +9,7 @@ Author: Alexsander Lopes Camargos
 License: MIT
 """
 
-from typing import Any, Final
+from typing import Any, ClassVar
 
 from bacen_ifdata.data_transformer.schemas.base_schema import BaseSchema
 
@@ -39,7 +20,7 @@ class PrudentialConglomerateSegmentationSchema(BaseSchema):
     de conglomerados prudenciais, enriquecido com metadados do dicionário de dados.
     """
 
-    SCHEMA_DEFINITION: Final[dict[str, dict[str, Any]]] = {
+    SCHEMA_DEFINITION: ClassVar[dict[str, dict[str, Any]]] = {
         'instituicao': {
             'description': 'Nome da instituição ou conglomerado no cadastro do Banco Central.',
             'type': 'text',
@@ -129,16 +110,12 @@ class PrudentialConglomerateSegmentationSchema(BaseSchema):
                 '(art 3º, Res 4553/2017).'
             ),
             'type': 'text',
-            'raw_csv_header': (
-                'Instituição Sujeita à Apuração da Exposição Total'
-            ),
+            'raw_csv_header': ('Instituição Sujeita à Apuração da Exposição Total'),
         },
         'instituicao_sujeita_apuracao_patrimonio_referencia': {
             'description': 'Informação se a instituição é sujeita à apuração do Patrimônio de Referência (art. 2º, Res 4553/2007).',
             'type': 'text',
-            'raw_csv_header': (
-                'Instituição Sujeita à Apuração do Patrimônio de Referência'
-            ),
+            'raw_csv_header': ('Instituição Sujeita à Apuração do Patrimônio de Referência'),
         },
         'instituicao_utiliza_metodologia_simplificada': {
             'description': (
@@ -165,9 +142,7 @@ class PrudentialConglomerateSegmentationSchema(BaseSchema):
                 'balanço patrimonial (art. 4º Res 4553/2017).'
             ),
             'type': 'numeric',
-            'raw_csv_header': (
-                'Total de Ativos Consolidados no Exterior (US$ mil)'
-            ),
+            'raw_csv_header': ('Total de Ativos Consolidados no Exterior (US$ mil)'),
         },
         'data_ultima_alteracao_segmento': {
             'description': 'Data da última alteração do segmento da instituição.',
