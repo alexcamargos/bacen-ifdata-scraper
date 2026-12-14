@@ -6,9 +6,9 @@ Antes de escrever consultas analíticas, leia [Regras de Domínio](DOMAIN_RULES.
 
 ## Resumo da Cobertura
 
-- **Horizonte temporal:** `20000301` (`2000-03`) até `20260601` (`2026-12`) — **106 trimestres**.
+- **Horizonte temporal:** `20000301` (`2000-03`) até `20260601` (`2026-06`) — **106 trimestres**.
 - **Objetos analíticos no schema `main`:** 5 views prontas, 14 tabelas fato, 13 dimensões, 1 tabela intermediária enriquecida (`int_instituicao_enriquecida`) e 10 seeds de domínio.
-- **Unidades padrão:** valores monetários em **R$ mil**; índices/percentuais em **fração decimal** no histórico (`2000–2024`, ex.: `0.165` = `16,5%`) e em **pontos percentuais** em `fato_ifdata_2025_campos` (`2025+`, marcados com `formato_valor = 'percentual'`, ex.: `16.5` = `16,5%`).
+- **Unidades padrão:** valores contábeis e de crédito em `R$ mil`; valores de câmbio (`fato_movimentacao_cambio`) em `US$ mil`; índices/percentuais em **fração decimal** no histórico (`2000–2024`, ex.: `0.165` = `16,5%`) e em **pontos percentuais** em `fato_ifdata_2025_campos` (`2025+`, marcados com `formato_valor = 'percentual'`, ex.: `16.5` = `16,5%`).
 
 ## Inventário Rápido
 
@@ -90,8 +90,8 @@ Data Mart View unificando o Fato Balanço Patrimonial (Ativos e Passivos) com as
 | `tcb` | `VARCHAR` | Sigla do Tipo de Consolidado Bancário (ex: b1, b2, b3C, n4). |
 | `consolidado_bancario` | `VARCHAR` | Descrição completa do Tipo de Consolidado Bancário. |
 | `classe_instituicao` | `VARCHAR` | Classe da instituição. |
-| `data_base` | `DATE` | Ativo: (a) Disponibilidades |
-| `disponibilidades` | `DOUBLE` |  |
+| `data_base` | `DATE` | Data-base de referência. |
+| `disponibilidades` | `DOUBLE` | Ativo: (a) Disponibilidades |
 | `aplicacoes_interfinanceiras_liquidez` | `DOUBLE` | Ativo: (b) Aplicações Interfinanceiras de Liquidez |
 | `tvm_derivativos` | `DOUBLE` | Ativo: (c) TVM e Instrumentos Financeiros Derivativos |
 | `operacoes_de_credito` | `DOUBLE` | Ativo: (d1) Operações de Crédito |
@@ -344,7 +344,7 @@ Dimensão de Instituições. Unifica dados de Conglomerados Prudenciais, Finance
 
 | Coluna | Tipo DuckDB | Descrição |
 | :--- | :--- | :--- |
-| `id_instituicao` | `VARCHAR` | Chave primária substituta (Surrogate Key) gerada via MD5 do código da instituição. |
+| `id_instituicao` | `VARCHAR` | Chave primária substituta (Surrogate Key) gerada via MD5 de `codigo_origem` + `tipo_instituicao`. |
 | `codigo_origem` | `BIGINT` | Código original da instituição no Bacen. |
 | `nome` | `VARCHAR` | Nome da instituição. |
 | `tipo_instituicao` | `VARCHAR` | Tipo da fonte de dados (Conglomerado Prudencial, Financeiro, etc). |
@@ -710,7 +710,8 @@ Fato consolidada de Demonstração de Resultados (DRE).
 ### `fato_ifdata_2025_campos`
 
 - **Grão:** 1 linha por escopo, relatório, data-base, linha da instituição e coluna publicada (formato longo 2025+)
-- **Chave:** `id_data`
+- **Chave:** `escopo, relatorio, data_base, linha, ordem_coluna`
+- **Chaves estrangeiras lógicas:** `id_data` -> `dim_tempo.id_data`
 - **Cobertura temporal por escopo:** `prudential_conglomerates (14 relatórios)` (`20250301..20260601`); `financial_conglomerates (4 relatórios)` (`20250301..20260601`); `individual_institutions (4 relatórios)` (`20250301..20260601`)
 
 | Coluna | Tipo DuckDB | Descrição |
