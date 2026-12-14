@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: base.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Base Transformer for Bacen IF.data
 
@@ -38,17 +19,11 @@ class BaseTransformer:
 
         Returns:
             pd.Series: A pandas Series with float values representing the percentages.
-
-        Raises:
-            None.
         """
 
         series_cleaned = series.str.replace('%', '', regex=False)
         has_decimal_comma = series_cleaned.str.contains(',', na=False)
-        localized = (
-            series_cleaned.str.replace('.', '', regex=False)
-            .str.replace(',', '.', regex=False)
-        )
+        localized = series_cleaned.str.replace('.', '', regex=False).str.replace(',', '.', regex=False)
         series_cleaned = series_cleaned.mask(has_decimal_comma, localized)
 
         return pd.to_numeric(series_cleaned, errors='coerce') / 100
@@ -61,15 +36,8 @@ class BaseTransformer:
 
         Returns:
             Numeric strings normalized for parsing, with nulls preserved.
-
-        Raises:
-            None.
         """
-        return (
-            series.astype('string').str.strip()
-            .str.replace('.', '', regex=False)
-            .str.replace(',', '.', regex=False)
-        )
+        return series.astype('string').str.strip().str.replace('.', '', regex=False).str.replace(',', '.', regex=False)
 
     def _remove_exact_duplicates(self, data_frame: pd.DataFrame) -> pd.DataFrame:
         """Removes exact duplicates (character by character replication).
@@ -189,9 +157,7 @@ class BaseTransformer:
 
         return clean_df
 
-    def transform_numeric_columns(
-        self, data_frame: pd.DataFrame, columns: list[str]
-    ) -> pd.DataFrame:
+    def transform_numeric_columns(self, data_frame: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
         """Parse measures with their original fractional values.
 
         Args:
@@ -200,23 +166,16 @@ class BaseTransformer:
 
         Returns:
             The report with numeric values and nullable unavailable measures.
-
-        Raises:
-            None.
         """
 
         for column in columns:
             if column in data_frame.columns:
                 normalized = self._normalize_numeric_text(data_frame[column])
-                data_frame[column] = pd.to_numeric(
-                    normalized, errors='coerce'
-                )
+                data_frame[column] = pd.to_numeric(normalized, errors='coerce')
 
         return data_frame
 
-    def transform_integer_columns(
-        self, data_frame: pd.DataFrame, columns: list[str]
-    ) -> pd.DataFrame:
+    def transform_integer_columns(self, data_frame: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
         """Parse nullable whole numbers without a floating-point conversion.
 
         Args:

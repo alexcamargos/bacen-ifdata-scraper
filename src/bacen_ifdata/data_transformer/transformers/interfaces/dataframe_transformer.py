@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: dataframe_transformer.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -42,9 +23,7 @@ class DataFrameTransformerProtocol(Protocol):
     def transform_numeric_columns(self, data_frame: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
         """Transforms numeric columns in the data frame."""
 
-    def transform_integer_columns(
-        self, data_frame: pd.DataFrame, columns: list[str]
-    ) -> pd.DataFrame:
+    def transform_integer_columns(self, data_frame: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
         """Transform whole-number columns without rounding.
 
         Args:
