@@ -135,8 +135,6 @@ QUERY_EXPECTED_ATIVO_TOTAL_SUMMARY = """
 def create_gold_database_connection():
     """Open the selected Gold database with its paired Silver attached.
 
-    Args:
-        None.
 
     Returns:
         A read-only DuckDB connection with the historical source alias.
@@ -388,7 +386,8 @@ def test_fato_balanco_patrimonial_patrimonio_liquido_sum_internally_consistent(c
     if null_pct > 5:
         warnings.warn(
             f"{null_pct:.1f}% of fato_balanco_patrimonial rows have NULL patrimonio_liquido "
-            f"({null_count}/{total_count}). This may indicate JOIN mismatches."
+            f"({null_count}/{total_count}). This may indicate JOIN mismatches.",
+            stacklevel=2,
         )
 
 
@@ -571,7 +570,7 @@ def test_credit_portfolio_facts_fato_carteira_credito_atividade_not_empty(create
             src_has_data = create_gold_database_connection.execute(
                 f"""
                     SELECT
-                        COUNT({sample_col}) 
+                        COUNT({sample_col})
                     FROM
                         bronze.main.financial_conglomerates_portfolio_legal_person_economic_activity
             """
@@ -579,9 +578,9 @@ def test_credit_portfolio_facts_fato_carteira_credito_atividade_not_empty(create
 
             if src_has_data == 0:
                 pytest.skip(f"Source table has no data in detailed columns (e.g., {sample_col}). Skipping empty check.")
-        except Exception as e:
+        except duckdb.Error as error:
             # If column doesn't exist or other error, fallback to failure
-            print(f"Could not verify source data: {e}")
+            print(f"Could not verify source data: {error}")
 
     assert count > 0, "fato_carteira_credito_atividade table is empty"
 
@@ -680,21 +679,20 @@ def test_gold_tables_sanity_table_is_not_empty(create_gold_database_connection, 
     count = create_gold_database_connection.execute(f"SELECT COUNT(*) FROM {table_name}").fetchone()[0]
 
     # Exception for known empty source data tables
-    if count == 0:
-        if table_name == 'fato_carteira_credito_atividade':
-            # Verify source emptiness for a sample column
-            try:
-                src_count = create_gold_database_connection.execute(
-                    """
-                    SELECT COUNT(agricultura_vencido_a_partir_15_dias) 
-                    FROM bronze.main.financial_conglomerates_portfolio_legal_person_economic_activity
+    if count == 0 and table_name == 'fato_carteira_credito_atividade':
+        # Verify source emptiness for a sample column
+        try:
+            src_count = create_gold_database_connection.execute(
                 """
-                ).fetchone()[0]
-                if src_count == 0:
-                    pytest.skip(f"Skipping {table_name} - Source detailed data is empty")
-            except Exception as e:
-                print(f"DEBUG: Source check failed for {table_name}: {e}")
-                # fail ensuring we see the error
-                pytest.fail(f"Source check failed: {e}")
+                SELECT COUNT(agricultura_vencido_a_partir_15_dias)
+                FROM bronze.main.financial_conglomerates_portfolio_legal_person_economic_activity
+            """
+            ).fetchone()[0]
+            if src_count == 0:
+                pytest.skip(f"Skipping {table_name} - Source detailed data is empty")
+        except duckdb.Error as error:
+            print(f"DEBUG: Source check failed for {table_name}: {error}")
+            # fail ensuring we see the error
+            pytest.fail(f"Source check failed: {error}")
 
     assert count > 0, f"Gold table '{table_name}' is empty (0 rows)"

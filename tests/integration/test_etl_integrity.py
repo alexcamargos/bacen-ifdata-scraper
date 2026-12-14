@@ -1,6 +1,4 @@
-import sys
-from pathlib import Path
-from typing import Any, Type
+from typing import Any
 
 import pandas as pd
 import pytest
@@ -198,7 +196,7 @@ def test_etl_integrity_sampling(controller, institution_type, schema_class, file
     # 1. Read Raw Truth
     # Processed files now include the normalized header as line 0.
     # Line 1 is the first data row.
-    with open(file_path, 'r', encoding='utf-8') as file:
+    with file_path.open(encoding='utf-8') as file:
         lines = file.readlines()
 
         if len(lines) < 2:
@@ -216,12 +214,16 @@ def test_etl_integrity_sampling(controller, institution_type, schema_class, file
     for field, default_raw_index in key_fields:
         # Handle the specific shift for Prudential Liabilities (Legacy check)
         target_idx = default_raw_index
-        if institution_type == InstitutionType.PRUDENTIAL_CONGLOMERATES and "liabilities" in str(file_path):
+        if (
+            institution_type == InstitutionType.PRUDENTIAL_CONGLOMERATES
+            and "liabilities" in str(file_path)
+            and len(raw_row_list) == 30
+            and default_raw_index > 28
+        ):
             # Logic is handled by Controller, but we need to know WHERE to look in RAW file
             # If RAW has 30 cols, PL is at index 28. If 31, PL is at 29.
             # User passed 29 (Modern) in params.
-            if len(raw_row_list) == 30 and default_raw_index > 28:
-                target_idx = default_raw_index - 1
+            target_idx = default_raw_index - 1
 
         # Check Bounds
         if target_idx >= len(raw_row_list):
@@ -236,14 +238,13 @@ def test_etl_integrity_sampling(controller, institution_type, schema_class, file
         transformed_value = etl_row.get(field)
 
         # Convert Dates
-        if field == 'data_base':
+        if field == 'data_base' and '/' in raw_value:
             # Raw: MM/YYYY -> ETL: YYYY-MM-DD
-            if '/' in raw_value:
-                month, year = raw_value.split('/')
-                expected_date_str = f"{year}-{month}-01"
-                etl_date_str = str(transformed_value).split(' ')[0]
-                assert etl_date_str == expected_date_str, f"Date Mismatch: Raw {raw_value} vs ETL {transformed_value}"
-                continue
+            month, year = raw_value.split('/')
+            expected_date_str = f"{year}-{month}-01"
+            etl_date_str = str(transformed_value).split(' ')[0]
+            assert etl_date_str == expected_date_str, f"Date Mismatch: Raw {raw_value} vs ETL {transformed_value}"
+            continue
 
         # Standard Compare
         normalized_raw_value = normalize_value(raw_value)
