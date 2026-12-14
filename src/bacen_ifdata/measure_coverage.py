@@ -1,12 +1,4 @@
-"""Compare populated IF.data source measures with the published Silver.
-
-Args:
-    None.
-Returns:
-    None.
-Raises:
-    None.
-"""
+"""Compare populated IF.data source measures with the published Silver."""
 
 import csv
 import json
@@ -40,14 +32,14 @@ from bacen_ifdata.utilities.releases import current_release
 from bacen_ifdata.utilities.string_utils import slugify
 
 IDENTIFIERS = {
-    'codigo', 'conglomerado_financeiro', 'conglomerado_prudencial',
+    'codigo',
+    'conglomerado_financeiro',
+    'conglomerado_prudencial',
 }
 MEASURE_TYPES = {'integer', 'numeric', 'percentage'}
 # Historical IF.data measures use NI and NI% as well as NA and NA%.
 MISSING = {'', '-', 'na', 'na%', 'n/a', 'nan', 'ni', 'ni%', 'null', 'none'}
-NUMBER = re.compile(
-    r'[+-]?(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)(?:,[0-9]+)?\s*%?'
-)
+NUMBER = re.compile(r'[+-]?(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)(?:,[0-9]+)?\s*%?')
 CoverageRow = dict[str, str | int | date | None]
 
 
@@ -71,7 +63,9 @@ def _original_columns(path: Path) -> tuple[str, dict[str, tuple[str, ...]]]:
         if header[-1] in ('', '\n'):
             header.pop()
         names = pd.read_csv(
-            StringIO(';'.join(header)), sep=';', nrows=0,
+            StringIO(';'.join(header)),
+            sep=';',
+            nrows=0,
         ).columns.tolist()
         canonical_names = [slugify(name) for name in names]
         if 'codigo' not in canonical_names:
@@ -79,9 +73,7 @@ def _original_columns(path: Path) -> tuple[str, dict[str, tuple[str, ...]]]:
         code = canonical_names.index('codigo')
         rows = []
         for row in csv.reader(chain(prefix[start:], stream), delimiter=';'):
-            if len(row) <= code or not INSTITUTION_CODE.fullmatch(
-                row[code].strip()
-            ):
+            if len(row) <= code or not INSTITUTION_CODE.fullmatch(row[code].strip()):
                 continue
             if len(row) == len(names) + 1 and not row[-1]:
                 row.pop()
@@ -90,9 +82,7 @@ def _original_columns(path: Path) -> tuple[str, dict[str, tuple[str, ...]]]:
             rows.append(row)
 
     original_headers = list(csv.reader(prefix[:start], delimiter=';'))
-    layout = sha256(
-        json.dumps(original_headers, ensure_ascii=False).encode('utf-8')
-    ).hexdigest()
+    layout = sha256(json.dumps(original_headers, ensure_ascii=False).encode('utf-8')).hexdigest()
     values = zip(*rows, strict=True) if rows else [()] * len(names)
     return layout, dict(zip(names, values, strict=True))
 
@@ -115,28 +105,27 @@ def _compare_export(
             A None value for a measure means its Silver column is absent.
     Yields:
         One record per measure and per unmapped numeric source column.
-    Returns:
-        None.
     Raises:
         OSError: The original cannot be opened.
         ValueError: The original's structure cannot be audited.
         csv.Error: A CSV record cannot be read.
     """
     layout, columns = _original_columns(entry.path)
-    rename = transformer._build_column_rename_map(
-        pd.DataFrame(columns=list(columns)), schema,
+    rename = transformer.build_column_rename_map(
+        pd.DataFrame(columns=list(columns)),
+        schema,
     )
     input_fields = set(schema.input_column_names)
-    mapped = {
-        rename.get(header, header): header for header in columns
-        if rename.get(header, header) in input_fields
-    }
+    mapped = {rename.get(header, header): header for header in columns if rename.get(header, header) in input_fields}
     _, institution, report, month = entry.key
-    common = {
-        'instituicao': institution, 'relatorio': report, 'data_base': month,
-        'leiaute_sha256': layout, 'arquivo_origem': str(entry.path),
+    common: dict[str, str | int | date | None] = {
+        'instituicao': institution,
+        'relatorio': report,
+        'data_base': month,
+        'leiaute_sha256': layout,
+        'arquivo_origem': str(entry.path),
         'sha256_origem': entry.checksum,
-        'linhas_origem': len(next(iter(columns.values()))),
+        'linhas_origem': len(next(iter(columns.values()), ())),
         'linhas_silver': silver.get('linhas_silver') if silver else None,
     }
     for measure in measures:
@@ -168,30 +157,34 @@ def _compare_export(
         else:
             status = 'coberta'
         yield {
-            **common, 'medida': measure, 'cabecalho_origem': header,
-            'valores_origem': source_count, 'valores_silver': silver_count,
+            **common,
+            'medida': measure,
+            'cabecalho_origem': header,
+            'valores_origem': source_count,
+            'valores_silver': silver_count,
             'valores_nao_numericos': non_numeric,
             'situacao': status,
         }
 
     for header in columns.keys() - set(mapped.values()):
-        numbers = sum(
-            NUMBER.fullmatch(value.strip()) is not None
-            for value in columns[header]
-        )
+        numbers = sum(NUMBER.fullmatch(value.strip()) is not None for value in columns[header])
         if numbers:
             yield {
-                **common, 'medida': None, 'cabecalho_origem': header,
-                'valores_origem': numbers, 'valores_silver': None,
+                **common,
+                'medida': None,
+                'cabecalho_origem': header,
+                'valores_origem': numbers,
+                'valores_silver': None,
                 'valores_nao_numericos': None,
                 'situacao': 'coluna_numerica_sem_mapeamento',
             }
 
 
 def audit_measure_coverage(
-    institution: str | None = None, report: str | None = None,
+    institution: str | None = None,
+    report: str | None = None,
 ) -> Path:
-    """Write a read-only Bronze–Silver coverage audit as Parquet in scratch.
+    """Write a read-only Bronze-Silver coverage audit as Parquet in scratch.
 
     Args:
         institution: Institutional enum name to inspect, if specified.
@@ -215,8 +208,7 @@ def audit_measure_coverage(
     with duckdb.connect(str(release.silver), read_only=True) as database:
         published_columns = defaultdict(set)
         for table, name in database.execute(
-            'SELECT table_name, column_name FROM information_schema.columns '
-            "WHERE table_schema = 'main'"
+            'SELECT table_name, column_name FROM information_schema.columns ' "WHERE table_schema = 'main'"
         ).fetchall():
             published_columns[table].add(name)
         for scope, reports in SCHEMA_BY_INSTITUTION_AND_REPORT.items():
@@ -226,24 +218,23 @@ def audit_measure_coverage(
                 if report and report_type.name != report.upper():
                     continue
                 names = scope.name.lower(), report_type.name.lower()
-                entries = [entry for key, entry in inputs.items()
-                           if key[1:3] == names]
+                entries = [entry for key, entry in inputs.items() if key[1:3] == names]
                 if not entries:
                     continue
-                measures = [name for name in schema.input_column_names
-                            if schema.get_type(name) in MEASURE_TYPES
-                            and name not in IDENTIFIERS]
+                measures = [
+                    name
+                    for name in schema.input_column_names
+                    if schema.get_type(name) in MEASURE_TYPES and name not in IDENTIFIERS
+                ]
                 table = '_'.join(names)
                 available = published_columns.get(table, set())
                 periods = []
                 if available:
                     counts = ''.join(
-                        f', count("{name}")' if name in available
-                        else ', NULL::BIGINT' for name in measures
+                        f', count("{name}")' if name in available else ', NULL::BIGINT' for name in measures
                     )
                     periods = database.execute(
-                        f'SELECT data_base, count(*){counts} FROM {table} '
-                        'GROUP BY data_base'
+                        f'SELECT data_base, count(*){counts} FROM {table} ' 'GROUP BY data_base'
                     ).fetchall()
                 by_period = {
                     period: {
@@ -254,39 +245,42 @@ def audit_measure_coverage(
                 }
                 for entry in entries:
                     checksum, _ = applied.get(entry.key, (None, None))
-                    silver = (
-                        by_period.get(entry.period)
-                        if checksum == entry.checksum else None
+                    silver = by_period.get(entry.period) if checksum == entry.checksum else None
+                    rows.extend(
+                        _compare_export(
+                            entry,
+                            schema,
+                            measures,
+                            transformer,
+                            silver,
+                        )
                     )
-                    rows.extend(_compare_export(
-                        entry, schema, measures, transformer, silver,
-                    ))
     if not rows:
         raise ValueError('No original IF.data reports match the filters.')
-    suffix = '_'.join(
-        value.lower() for value in (institution, report) if value
-    )
-    name = f'ifdata_measure_coverage_{suffix}.parquet' if suffix else (
-        'ifdata_measure_coverage.parquet'
-    )
+    suffix = '_'.join(value.lower() for value in (institution, report) if value)
+    name = f'ifdata_measure_coverage_{suffix}.parquet' if suffix else ('ifdata_measure_coverage.parquet')
     directory = Config.SCRATCH_DIRECTORY
     directory.mkdir(parents=True, exist_ok=True)
     output = directory / name
     with TemporaryDirectory(dir=directory) as temporary:
         staged = Path(temporary) / name
         coverage = pl.DataFrame(
-            rows, infer_schema_length=None,
+            rows,
+            infer_schema_length=None,
             schema_overrides={
-                'medida': pl.String, 'cabecalho_origem': pl.String,
-                'valores_origem': pl.Int64, 'valores_silver': pl.Int64,
+                'medida': pl.String,
+                'cabecalho_origem': pl.String,
+                'valores_origem': pl.Int64,
+                'valores_silver': pl.Int64,
                 'valores_nao_numericos': pl.Int64,
                 'linhas_silver': pl.Int64,
             },
-        ).with_columns(
-            pl.lit(release.silver.parent.name).alias('release_silver')
-        )
+        ).with_columns(pl.lit(release.silver.parent.name).alias('release_silver'))
         coverage.sort(
-            'instituicao', 'relatorio', 'data_base', 'medida',
+            'instituicao',
+            'relatorio',
+            'data_base',
+            'medida',
             'cabecalho_origem',
         ).write_parquet(staged)
         move_artifact(staged, output, replace=True)
