@@ -1,30 +1,4 @@
-#!/usr/bin/env python
-# encoding: utf-8
-
-# ------------------------------------------------------------------------------
-#  Name: manager.py
-#  Version: 0.0.1
-#
-#  Summary: Project Name
-#           Quick description of the project.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-# ------------------------------------------------------------------------------
-
-"""Orchestrate IF.data collection and analytical builds.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
-"""
+"""Orchestrate IF.data collection and analytical builds."""
 
 import os
 import subprocess
@@ -104,9 +78,7 @@ class PipelineManager:
                 # Get the enum member by its name (e.g. 'PRUDENTIAL_CONGLOMERATES')
                 target_inst = Institutions[institution_filter.upper()]
             except KeyError as error:
-                raise ValueError(
-                    f'Unknown institution filter: {institution_filter}.'
-                ) from error
+                raise ValueError(f'Unknown institution filter: {institution_filter}.') from error
 
         for institution in Institutions:
             if target_inst and institution != target_inst:
@@ -141,8 +113,6 @@ class PipelineManager:
             repair_raw: Recollect only invalid originals already on disk.
             refresh: Download the selected month even when it is valid locally.
 
-        Returns:
-            None.
 
         Raises:
             ValueError: The selection matches no published reports.
@@ -151,7 +121,9 @@ class PipelineManager:
         if refresh and (not data_base or repair_raw):
             raise ValueError('Refresh requires a date and excludes raw repair.')
         targets = self._get_execution_targets(
-            institution, report, include_current=True,
+            institution,
+            report,
+            include_current=True,
         )
         if not targets:
             raise ValueError(f'Unknown report for the selection: {report}.')
@@ -166,15 +138,15 @@ class PipelineManager:
         )
 
     def run_csv_consolidation(
-        self, institution: str | None = None, report: str | None = None,
+        self,
+        institution: str | None = None,
+        report: str | None = None,
     ) -> None:
         """Build consolidated CSVs for the selected local originals.
 
         Args:
             institution: Optional institutional scope.
             report: Optional report name.
-        Returns:
-            None.
         Raises:
             IfDataScraperException: An original failed validation.
             OSError: A consolidated CSV could not be published.
@@ -184,62 +156,72 @@ class PipelineManager:
         output = Cfg.DATA_DIRECTORY / 'interim' / 'consolidated' / 'ifdata'
         found = False
         for scope, report_type in self._get_execution_targets(
-            institution, report, include_current=True,
+            institution,
+            report,
+            include_current=True,
         ):
             directory = Path(scope.name.lower()) / report_type.name.lower()
             inputs = report_inputs(root / directory)
             if not inputs:
                 continue
             consolidate_reports(
-                inputs, output / directory / 'series.csv',
-                root, Cfg.SCRATCH_DIRECTORY,
+                inputs,
+                output / directory / 'series.csv',
+                root,
+                Cfg.SCRATCH_DIRECTORY,
             )
             found = True
         if not found:
             raise ValueError('No local IF.data originals match the selection.')
 
     def run_cleaner(
-        self, institution: str | None = None, report: str | None = None,
+        self,
+        institution: str | None = None,
+        report: str | None = None,
     ) -> None:
         """Normalize originals in the requested institutional scopes.
 
         Args:
             institution: Optional scope filter.
             report: Optional report filter.
-        Returns:
-            None.
         Raises:
             IfDataScraperException: An original failed validation.
             OSError: A local staging file could not be written.
         """
         targets = self._get_execution_targets(
-            institution, report, include_current=True,
+            institution,
+            report,
+            include_current=True,
         )
         for process_institution, process_report in targets:
             self.pipeline.cleaner(process_institution, process_report)
 
     def run_transformer(
-        self, institution: str | None = None, report: str | None = None,
+        self,
+        institution: str | None = None,
+        report: str | None = None,
     ) -> None:
         """Type normalized periods in the requested institutional scopes.
 
         Args:
             institution: Optional scope filter.
             report: Optional report filter.
-        Returns:
-            None.
         Raises:
             ValueError: An input period is invalid.
             OSError: A local staging file could not be written.
         """
         targets = self._get_execution_targets(
-            institution, report, include_current=True,
+            institution,
+            report,
+            include_current=True,
         )
         for process_institution, process_report in targets:
             self.pipeline.transformer(process_institution, process_report)
 
     def run_loader(
-        self, institution: str | None = None, report: str | None = None,
+        self,
+        institution: str | None = None,
+        report: str | None = None,
     ) -> None:
         """Reload the selected reports atomically in the manual warehouse.
 
@@ -247,8 +229,6 @@ class PipelineManager:
             institution: Optional institutional scope.
             report: Optional report name.
 
-        Returns:
-            None.
 
         Raises:
             ValueError: A transformed CSV has an invalid name, key or period.
@@ -256,7 +236,9 @@ class PipelineManager:
             duckdb.Error: DuckDB cannot complete the reload.
         """
         targets = self._get_execution_targets(
-            institution, report, include_current=True,
+            institution,
+            report,
+            include_current=True,
         )
         filtered = bool(institution or report)
         with self._database_service.transaction():
@@ -265,24 +247,18 @@ class PipelineManager:
 
             for loaded_institution, loaded_report in targets:
                 if filtered:
-                    table_name = (
-                        f'{loaded_institution.name.lower()}_'
-                        f'{loaded_report.name.lower()}'
-                    )
+                    table_name = f'{loaded_institution.name.lower()}_' f'{loaded_report.name.lower()}'
                     self._database_service.drop_table(table_name)
                 self.pipeline.loader(
-                    loaded_institution, loaded_report,
+                    loaded_institution,
+                    loaded_report,
                     database_service=self._database_service,
                 )
 
     def run_analytics(self) -> None:
         """Build and test Gold before replacing the published warehouse.
 
-        Args:
-            None.
 
-        Returns:
-            None.
 
         Raises:
             FileNotFoundError: The dbt project or Silver database is missing.
@@ -316,11 +292,7 @@ class PipelineManager:
     def run_update(self) -> None:
         """Process changed reports and publish the validated warehouse pair.
 
-        Args:
-            None.
 
-        Returns:
-            None.
 
         Raises:
             ValueError: An input is missing or fails validation.
@@ -339,8 +311,6 @@ class PipelineManager:
             draft: Output path of the Gold build.
             stage: Temporary directory for dbt logs and target files.
 
-        Returns:
-            None.
 
         Raises:
             FileNotFoundError: The dbt project is missing.
@@ -350,19 +320,31 @@ class PipelineManager:
         if not dbt_project.is_dir():
             raise FileNotFoundError(f'dbt project not found: {dbt_project}')
         env = os.environ.copy()
-        env.update({
-            'SILVER_DB_PATH': str(silver),
-            'GOLD_DB_PATH': str(draft),
-            'PYTHONUTF8': '1',
-            'PYTHONIOENCODING': 'utf-8',
-        })
+        env.update(
+            {
+                'SILVER_DB_PATH': str(silver),
+                'GOLD_DB_PATH': str(draft),
+                'PYTHONUTF8': '1',
+                'PYTHONIOENCODING': 'utf-8',
+            }
+        )
         subprocess.run(
             [
-                'uv', 'run', '--project', str(Cfg.BASE_DIRECTORY), '--locked',
-                'dbt', 'build', '--project-dir', str(dbt_project),
-                '--profiles-dir', str(dbt_project),
-                '--target-path', str(stage / 'target'),
-                '--log-path', str(stage / 'logs'),
+                'uv',
+                'run',
+                '--project',
+                str(Cfg.BASE_DIRECTORY),
+                '--locked',
+                'dbt',
+                'build',
+                '--project-dir',
+                str(dbt_project),
+                '--profiles-dir',
+                str(dbt_project),
+                '--target-path',
+                str(stage / 'target'),
+                '--log-path',
+                str(stage / 'logs'),
             ],
             cwd=dbt_project,
             env=env,

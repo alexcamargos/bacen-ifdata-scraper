@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: pipeline.py
-#  Version: 0.0.3
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -88,8 +69,12 @@ class Pipeline:
         return self._session
 
     def scraper(
-        self, data_base: str, institution: Institutions, report: StrEnum,
-        *, refresh: bool = False,
+        self,
+        data_base: str,
+        institution: Institutions,
+        report: StrEnum,
+        *,
+        refresh: bool = False,
     ) -> None:
         """Main function for scraping the data.
 
@@ -99,8 +84,6 @@ class Pipeline:
             report (StrEnum): The report to be scraped.
             refresh: Request a new export even if a valid original exists.
 
-        Returns:
-            None.
 
         Raises:
             ValueError: The session or date is invalid.
@@ -111,7 +94,11 @@ class Pipeline:
 
         # Download the reports.
         main_scraper(
-            self.session, data_base, institution, report, refresh=refresh,
+            self.session,
+            data_base,
+            institution,
+            report,
+            refresh=refresh,
         )
 
     def cleaner(self, process_institution: Institutions, process_report: StrEnum) -> None:
@@ -148,8 +135,6 @@ class Pipeline:
             loaded_report (StrEnum): The report to be loaded.
             database_service: Database participating in the batch transaction.
 
-        Returns:
-            None.
 
         Raises:
             ValueError: A transformed file violates its report period.
@@ -158,6 +143,7 @@ class Pipeline:
         """
 
         main_loader(
-            loaded_institution, loaded_report,
+            loaded_institution,
+            loaded_report,
             database_service=database_service,
         )

@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: transformer.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -77,8 +58,6 @@ def main(
         transformer_controller: Transformer for historical exports.
         institution: Institutional scope.
         report: Report type.
-    Returns:
-        None.
     Raises:
         ValueError: A current period filename is invalid.
         OSError: A local artifact cannot be read or written.
@@ -91,8 +70,11 @@ def main(
         if not PERIOD.fullmatch(file.stem) or file.stem <= Cfg.HISTORICAL_END:
             raise ValueError(f'Unexpected current report filename: {file}')
         transform_current_report(
-            file, current / 'typed' / scope / name / f'{file.stem}.parquet',
-            scope, name, Cfg.SCRATCH_DIRECTORY,
+            file,
+            current / 'typed' / scope / name / f'{file.stem}.parquet',
+            scope,
+            name,
+            Cfg.SCRATCH_DIRECTORY,
         )
 
     # Check if we have schemas for this institution.

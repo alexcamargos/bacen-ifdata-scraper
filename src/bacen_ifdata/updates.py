@@ -1,14 +1,4 @@
-"""Update changed IF.data periods and publish a tested warehouse release.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
-"""
+"""Update changed IF.data periods and publish a tested warehouse release."""
 
 import json
 from collections.abc import Callable, Iterator
@@ -65,12 +55,6 @@ class RawInput:
         checksum: SHA-256 of the original bytes.
         source_url: Provenance URL.
         collected_at: Timestamp from collection metadata, when recorded.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     institution: InstitutionType
@@ -85,30 +69,23 @@ class RawInput:
     def key(self) -> InputKey:
         """Return the input identity used by the Silver ledger.
 
-        Args:
-            None.
 
         Returns:
             Source, scope, report, and date.
-
-        Raises:
-            None.
         """
         return (
-            SOURCE, self.institution.name.lower(),
-            self.report.name.lower(), self.period,
+            SOURCE,
+            self.institution.name.lower(),
+            self.report.name.lower(),
+            self.period,
         )
 
     @property
     def current_layout(self) -> bool:
         """Identify entries published under the current portal layout.
 
-        Args:
-            None.
         Returns:
             Whether the reference month follows the historical cutoff.
-        Raises:
-            None.
         """
         return self.period.isoformat()[:7] > Config.HISTORICAL_END
 
@@ -130,9 +107,7 @@ def _update_lock(root: Path, scratch: Path) -> Iterator[None]:
     identifier = sha256(str(root).encode('utf-8')).hexdigest()[:16]
     path = scratch / f'ifdata_update_{identifier}.duckdb'
     with duckdb.connect(str(path)) as connection:
-        connection.execute(
-            'CREATE TABLE IF NOT EXISTS writer (id INTEGER PRIMARY KEY)'
-        )
+        connection.execute('CREATE TABLE IF NOT EXISTS writer (id INTEGER PRIMARY KEY)')
         connection.execute('INSERT OR IGNORE INTO writer VALUES (1)')
         connection.begin()
         connection.execute('UPDATE writer SET id = 1 WHERE id = 1')
@@ -145,8 +120,6 @@ def _update_lock(root: Path, scratch: Path) -> Iterator[None]:
 def _inventory() -> dict[InputKey, RawInput]:
     """Find the newest original for each key and verify recorded hashes.
 
-    Args:
-        None.
 
     Returns:
         Export records indexed by source, scope, report and month.
@@ -161,11 +134,7 @@ def _inventory() -> dict[InputKey, RawInput]:
         current = {*report_types, *CURRENT_ONLY_REPORTS.get(institution, ())}
         available = sorted(legacy.keys() | current, key=lambda item: item.name)
         for report in available:
-            directory = (
-                Config.DOWNLOAD_DIRECTORY
-                / institution.name.lower()
-                / report.name.lower()
-            )
+            directory = Config.DOWNLOAD_DIRECTORY / institution.name.lower() / report.name.lower()
             for month, path in sorted(report_inputs(directory).items()):
                 use_current = month > Config.HISTORICAL_END
                 if report not in (current if use_current else legacy):
@@ -183,17 +152,20 @@ def _inventory() -> dict[InputKey, RawInput]:
                         raise ValueError(f'Raw checksum mismatch: {path}')
                     if metadata.get('source_type') == 'local_csv':
                         source = Config.DOWNLOAD_DIRECTORY
-                        source_url = (
-                            source / metadata['source_path']
-                        ).resolve().as_uri()
+                        source_url = (source / metadata['source_path']).resolve().as_uri()
                     else:
                         source_url = metadata['source_url']
                         collected_at = datetime.fromisoformat(
                             metadata['collected_at'],
                         )
                 entry = RawInput(
-                    institution, report, date.fromisoformat(f'{month}-01'),
-                    path, checksum, source_url, collected_at,
+                    institution,
+                    report,
+                    date.fromisoformat(f'{month}-01'),
+                    path,
+                    checksum,
+                    source_url,
+                    collected_at,
                 )
                 inputs[entry.key] = entry
     return inputs
@@ -224,8 +196,6 @@ def _fingerprint(root: Path, paths: list[Path]) -> str:
 def _revisions() -> tuple[str, str]:
     """Identify changes to Silver rules and to the dbt project separately.
 
-    Args:
-        None.
 
     Returns:
         Fingerprints for the transformation rules and the analytical models.
@@ -248,18 +218,19 @@ def _revisions() -> tuple[str, str]:
     ]
     project = Config.DATA_ANALYTICS_DIRECTORY
     project_files = (
-        'dbt_project.yml', 'profiles.yml', 'packages.yml',
-        'package-lock.yml', 'dependencies.yml', 'selectors.yml',
+        'dbt_project.yml',
+        'profiles.yml',
+        'packages.yml',
+        'package-lock.yml',
+        'dependencies.yml',
+        'selectors.yml',
     )
-    models = [
-        project / filename for filename in project_files
-        if (project / filename).is_file()
-    ]
+    models = [project / filename for filename in project_files if (project / filename).is_file()]
     for name in ('models', 'macros', 'seeds', 'snapshots', 'tests'):
         models.extend(
-            path for path in (project / name).rglob('*')
-            if path.suffix in {'.sql', '.yml', '.yaml', '.csv', '.py'}
-            and path.is_file()
+            path
+            for path in (project / name).rglob('*')
+            if path.suffix in {'.sql', '.yml', '.yaml', '.csv', '.py'} and path.is_file()
         )
     return _fingerprint(package, transformation), _fingerprint(project, models)
 
@@ -278,8 +249,7 @@ def _applied_inputs(silver: Path) -> dict[InputKey, tuple[str, str]]:
     """
     with duckdb.connect(str(silver), read_only=True) as connection:
         rows = connection.execute(
-            f'SELECT source, institution, report, data_base, sha256, revision '
-            f'FROM {LEDGER}'
+            f'SELECT source, institution, report, data_base, sha256, revision ' f'FROM {LEDGER}'
         ).fetchall()
     return {tuple(row[:4]): tuple(row[4:]) for row in rows}
 
@@ -300,8 +270,6 @@ def _load_changes(
         revision: Fingerprint of the transformation rules.
         transformer: The existing report transformation controller.
 
-    Returns:
-        None.
 
     Raises:
         ValueError: A transformed period has invalid or repeated keys.
@@ -313,7 +281,8 @@ def _load_changes(
     try:
         connection = database.connection
         connection.execute('CREATE SCHEMA IF NOT EXISTS ifdata_control')
-        connection.execute(f'''
+        connection.execute(
+            f'''
             CREATE TABLE IF NOT EXISTS {LEDGER} (
                 source VARCHAR, institution VARCHAR, report VARCHAR,
                 data_base DATE, sha256 VARCHAR NOT NULL,
@@ -322,7 +291,8 @@ def _load_changes(
                 row_count BIGINT NOT NULL,
                 PRIMARY KEY (source, institution, report, data_base)
             )
-        ''')
+        '''
+        )
         cleaned = workspace / 'cleaned.csv'
         typed = workspace / 'typed.csv'
         current_file = workspace / 'typed_current.parquet'
@@ -330,25 +300,35 @@ def _load_changes(
             _, institution, report, period = entry.key
             if entry.current_layout:
                 clean_current_report(
-                    entry.path, cleaned, period.strftime('%Y-%m'),
-                    Config.DOWNLOAD_DIRECTORY, workspace,
+                    entry.path,
+                    cleaned,
+                    period.strftime('%Y-%m'),
+                    Config.DOWNLOAD_DIRECTORY,
+                    workspace,
                 )
                 transform_current_report(
-                    cleaned, current_file, institution, report, workspace,
+                    cleaned,
+                    current_file,
+                    institution,
+                    report,
+                    workspace,
                 )
             else:
                 table = f'{institution}_{report}'
-                schema = SCHEMA_BY_INSTITUTION_AND_REPORT[entry.institution][
-                    entry.report
-                ]
+                schema = SCHEMA_BY_INSTITUTION_AND_REPORT[entry.institution][entry.report]
                 validate_report_csv(entry.path, period.strftime('%m/%Y'))
                 if not normalize_csv(
-                    entry.institution, entry.report, entry.path.name,
-                    source=entry.path, destination=cleaned,
+                    entry.institution,
+                    entry.report,
+                    entry.path.name,
+                    source=entry.path,
+                    destination=cleaned,
                 ):
                     raise OSError(f'Could not normalize {entry.path}')
                 data = transformer.transform(
-                    cleaned, schema, entry.institution,
+                    cleaned,
+                    schema,
+                    entry.institution,
                 )
                 data.to_csv(typed, index=False)
                 if table not in tables:
@@ -357,18 +337,28 @@ def _load_changes(
             with database.transaction():
                 if entry.current_layout:
                     rows = replace_current_period(
-                        connection, current_file, institution, report, period,
+                        connection,
+                        current_file,
+                        institution,
+                        report,
+                        period,
                     )
                 else:
                     rows = database.replace_period(
-                        table, typed, schema, period, source=entry.path,
+                        table,
+                        typed,
+                        schema,
+                        period,
+                        source=entry.path,
                     )
                 connection.execute(
-                    f'INSERT OR REPLACE INTO {LEDGER} '
-                    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    f'INSERT OR REPLACE INTO {LEDGER} ' 'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [
-                        *entry.key, entry.checksum, revision,
-                        entry.source_url, entry.collected_at,
+                        *entry.key,
+                        entry.checksum,
+                        revision,
+                        entry.source_url,
+                        entry.collected_at,
                         str(entry.path.relative_to(Config.DATA_DIRECTORY)),
                         rows,
                     ],
@@ -378,7 +368,8 @@ def _load_changes(
 
 
 def update_warehouse(
-    transformer: TransformerControllerInterface, build_gold: BuildGold,
+    transformer: TransformerControllerInterface,
+    build_gold: BuildGold,
 ) -> int:
     """Publish a new pair only when an input or a model has changed.
 
@@ -406,24 +397,18 @@ def update_warehouse(
         applied = _applied_inputs(current.silver) if current else {}
         missing = applied.keys() - inputs.keys()
         if missing:
-            raise ValueError(
-                f'Previously applied originals are missing: {sorted(missing)}'
-            )
+            raise ValueError(f'Previously applied originals are missing: {sorted(missing)}')
         revision, model_revision = _revisions()
         refresh_all = any(old != revision for _, old in applied.values())
         changed = [
-            entry for key, entry in inputs.items()
-            if refresh_all or applied.get(key) != (entry.checksum, revision)
+            entry for key, entry in inputs.items() if refresh_all or applied.get(key) != (entry.checksum, revision)
         ]
         models_unchanged = current and current.model_revision == model_revision
         if not changed and models_unchanged:
             logger.info('Inputs and models unchanged. Kept current release.')
             return 0
         logger.info(f'Loading {len(changed)} of {len(inputs)} inputs.')
-        version = (
-            datetime.now(UTC).strftime('%Y%m%dT%H%M%S%fZ')
-            + '-' + uuid4().hex[:8]
-        )
+        version = datetime.now(UTC).strftime('%Y%m%dT%H%M%S%fZ') + '-' + uuid4().hex[:8]
         silver = Path('interim/releases') / version / 'silver_warehouse.duckdb'
         gold = Path('processed/releases') / version / 'gold_warehouse.duckdb'
         with TemporaryDirectory(dir=scratch) as temporary:
@@ -434,20 +419,30 @@ def update_warehouse(
                 copyfile(current.silver, draft_silver)
             if changed:
                 _load_changes(
-                    draft_silver, workspace, changed, revision, transformer,
+                    draft_silver,
+                    workspace,
+                    changed,
+                    revision,
+                    transformer,
                 )
             build_gold(draft_silver, draft_gold, workspace)
             for draft, destination in (
-                (draft_silver, root / silver), (draft_gold, root / gold),
+                (draft_silver, root / silver),
+                (draft_gold, root / gold),
             ):
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 move_artifact(draft, destination)
             pointer = workspace / CURRENT_RELEASE.name
             pointer.write_text(
-                json.dumps({
-                    'silver': silver.as_posix(), 'gold': gold.as_posix(),
-                    'model_revision': model_revision,
-                }, indent=2) + '\n',
+                json.dumps(
+                    {
+                        'silver': silver.as_posix(),
+                        'gold': gold.as_posix(),
+                        'model_revision': model_revision,
+                    },
+                    indent=2,
+                )
+                + '\n',
                 encoding='utf-8',
             )
             move_artifact(pointer, root / CURRENT_RELEASE, replace=True)

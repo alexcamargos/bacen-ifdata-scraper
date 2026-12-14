@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: ifdata.py
-#  Version: 0.0.3
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -46,8 +27,6 @@ from bacen_ifdata.utilities.version import __version__ as version
 def get_arguments() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Args:
-        None.
 
     Returns:
         argparse.Namespace: The command-line arguments parser.
@@ -150,8 +129,6 @@ def run_pipeline(pipeline_manager: PipelineManagerProtocol, args: argparse.Names
         pipeline_manager: The pipeline manager instance.
         args: Parsed command-line arguments.
 
-    Returns:
-        None.
 
     Raises:
         IfDataScraperException: A requested export could not be validated.

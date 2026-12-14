@@ -1,22 +1,3 @@
-#!/usr/bin/env python
-# encoding: utf-8
-#
-#  ------------------------------------------------------------------------------
-#  Name: scraper.py
-#  Version: 0.0.1
-#  Summary: Bacen IF.data AutoScraper & Data Manager
-#           Este sistema foi projetado para automatizar o download dos
-#           relatórios da ferramenta IF.data do Banco Central do Brasil.
-#           Criado para facilitar a integração com ferramentas automatizadas de
-#           análise e visualização de dados, garantido acesso fácil e oportuno
-#           aos dados.
-#
-#  Author: Alexsander Lopes Camargos
-#  Author-email: alcamargos@vivaldi.net
-#
-#  License: MIT
-#  ------------------------------------------------------------------------------
-
 """
 Bacen IF.data AutoScraper & Data Manager
 
@@ -63,8 +44,6 @@ def main(
         report: The report that will be downloaded.
         refresh: Request a new export even if a valid original exists.
 
-    Returns:
-        None.
 
     Raises:
         ValueError: The reference month does not use MM/YYYY format.
@@ -77,9 +56,7 @@ def main(
         raise ValueError(f'Invalid reference month: {report_date}.')
     month, year = report_date.split('/')
     period = f'{year}-{month}'
-    directory = (
-        Cfg.DOWNLOAD_DIRECTORY / institution.name.lower() / report.name.lower()
-    )
+    directory = Cfg.DOWNLOAD_DIRECTORY / institution.name.lower() / report.name.lower()
     existing = report_inputs(directory).get(period)
     if existing is not None:
         try:
@@ -96,10 +73,7 @@ def main(
         try:
             publish_export(downloaded, directory / period, existing)
         except IfDataScraperException as error:
-            logger.warning(
-                f'Attempt {attempt} for {institution.name}/{report.name}/'
-                f'{period} rejected: {error}'
-            )
+            logger.warning(f'Attempt {attempt} for {institution.name}/{report.name}/' f'{period} rejected: {error}')
             if attempt == 2:
                 raise
         else:
@@ -107,7 +81,9 @@ def main(
 
 
 def publish_export(
-    downloaded: Path, destination: Path, existing: Path | None,
+    downloaded: Path,
+    destination: Path,
+    existing: Path | None,
     *,
     source_selection: dict[str, int] | None = None,
     source_url: str | None = None,
@@ -137,7 +113,10 @@ def publish_export(
             logger.warning(f'Could not compare the original: {error}')
 
     published = publish_report(
-        downloaded, destination, source_url or Cfg.URL, Cfg.SCRATCH_DIRECTORY,
+        downloaded,
+        destination,
+        source_url or Cfg.URL,
+        Cfg.SCRATCH_DIRECTORY,
         source_selection=source_selection,
     )
     logger.info(f'Validated original saved to {published}')
