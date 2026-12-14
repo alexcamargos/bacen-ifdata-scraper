@@ -1,13 +1,4 @@
 """Export IF.data records from the published Gold warehouse.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
 """
 
 import logging
@@ -29,11 +20,11 @@ OUTPUT_FILE = OUTPUT_DIR / "cooperativas_descontinuadas.csv"
 QUERY = f"""
     COPY (
         WITH global_max as (
-            SELECT MAX(data_base) as max_date 
+            SELECT MAX(data_base) as max_date
             FROM view_resumo_financeiro_relatorios
         ),
         inst_max as (
-            SELECT 
+            SELECT
                 codigo_origem,
                 nome_instituicao,
                 segmento,
@@ -45,7 +36,7 @@ QUERY = f"""
             FROM view_resumo_financeiro_relatorios
             WHERE tipo_relatorio_bcb = 'Instituições Individuais'
               AND tcb = 'b3s'
-            GROUP BY 
+            GROUP BY
                 codigo_origem,
                 nome_instituicao,
                 segmento,
@@ -54,7 +45,7 @@ QUERY = f"""
                 regiao,
                 tipo_de_controle
         )
-        SELECT 
+        SELECT
             i.codigo_origem,
             i.nome_instituicao,
             i.segmento,
@@ -73,11 +64,7 @@ QUERY = f"""
 def export_cooperativas_descontinuadas() -> None:
     """Exports the list of discontinued cooperatives to a CSV file.
 
-    Args:
-        None.
 
-    Returns:
-        None.
 
     Raises:
         duckdb.Error: The warehouse query or export failed.
@@ -88,19 +75,19 @@ def export_cooperativas_descontinuadas() -> None:
     try:
         # Ensure output directory exists
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        
+
         gold_path = warehouse_path('gold')
         logger.info("Connecting to DuckDB at %s", gold_path)
         with duckdb.connect(str(gold_path), read_only=True) as con:
             logger.info("Executing export query for Discontinued Cooperatives...")
             con.execute(QUERY)
-            
+
             # Check row count using pandas for simple count via the connection
             df = con.execute(f"SELECT COUNT(*) as row_count FROM read_csv_auto('{OUTPUT_FILE}')").df()
             logger.info(f"Export successful. Found {df['row_count'][0]} discontinued cooperatives saved to {OUTPUT_FILE}")
-            
+
     except (duckdb.Error, OSError, ValueError, KeyError) as e:
-        logger.error(f"Failed to export discontinued cooperatives data: {str(e)}")
+        logger.error(f"Failed to export discontinued cooperatives data: {e!s}")
         raise
 
 if __name__ == "__main__":

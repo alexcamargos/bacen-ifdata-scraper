@@ -1,13 +1,4 @@
 """Export IF.data records from the published Gold warehouse.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
 """
 
 import logging
@@ -40,12 +31,12 @@ QUERY = f"""
             WHERE tipo_relatorio_bcb = 'Conglomerados Prudenciais e Instituições Independentes'
             GROUP BY codigo_origem, data_base
         )
-        SELECT 
+        SELECT
             i.* EXCLUDE (segmento, segmento_descricao),
             COALESCE(i.segmento, p.segmento_prudencial) AS segmento
         FROM individuais i
-        LEFT JOIN prudenciais p 
-          ON i.codigo_origem = p.codigo_origem 
+        LEFT JOIN prudenciais p
+          ON i.codigo_origem = p.codigo_origem
          AND i.data_base = p.data_base
     ) TO '{OUTPUT_FILE}' (FORMAT PARQUET);
 """
@@ -53,11 +44,7 @@ QUERY = f"""
 def export_balanco_patrimonial() -> None:
     """Exports the Balanço Patrimonial view to a Parquet file.
 
-    Args:
-        None.
 
-    Returns:
-        None.
 
     Raises:
         duckdb.Error: The warehouse query or export failed.
@@ -68,19 +55,19 @@ def export_balanco_patrimonial() -> None:
     try:
         # Ensure output directory exists
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        
+
         gold_path = warehouse_path('gold')
         logger.info("Connecting to DuckDB at %s", gold_path)
         with duckdb.connect(str(gold_path), read_only=True) as con:
-            logger.info(f"Executing export query for Balanço Patrimonial...")
+            logger.info("Executing export query for Balanço Patrimonial...")
             con.execute(QUERY)
-            
+
             # Verify row count written
             df = con.execute(f"SELECT COUNT(*) as row_count FROM '{OUTPUT_FILE}'").df()
             logger.info(f"Export successful. Wrote {df['row_count'][0]} rows to {OUTPUT_FILE}")
-            
+
     except (duckdb.Error, OSError, ValueError, KeyError) as e:
-        logger.error(f"Failed to export Balanço Patrimonial data: {str(e)}")
+        logger.error(f"Failed to export Balanço Patrimonial data: {e!s}")
         raise
 
 if __name__ == "__main__":

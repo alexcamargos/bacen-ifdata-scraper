@@ -1,13 +1,4 @@
 """Export the financial summary of the selected IF.data release.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
 """
 
 import duckdb
@@ -22,11 +13,7 @@ def main() -> None:
     Normaliza o nome da instituição para a versão mais recente e
     adiciona uma flag de descontinuidade (is_descontinuada).
 
-    Args:
-        None.
 
-    Returns:
-        None.
 
     Raises:
         duckdb.Error: A consulta ou a abertura do banco falhou.
@@ -36,7 +23,7 @@ def main() -> None:
 
     query = """
     WITH base AS (
-        SELECT 
+        SELECT
             codigo_origem AS codigo,
             nome_instituicao AS instituicao,
             nome_conglomerado AS conglomerado,
@@ -58,19 +45,19 @@ def main() -> None:
             quantidade_agencias AS numero_de_agencias,
             quantidade_postos_atendimento AS numero_de_postos_de_atendimento
         FROM main.view_resumo_financeiro_relatorios
-        WHERE 
+        WHERE
             tipo_instituicao = 'Instituicao Individual'
             -- NOTA: O usuário quer a maior cobertura possível para ver os nomes antigos
-            -- e o histórico (2000 a 2024). Algumas cooperativas nos anos 2000 não 
+            -- e o histórico (2000 a 2024). Algumas cooperativas nos anos 2000 não
             -- possuíam o TCB assinalado ou o tipo exato 'Cooperativa de Crédito Singular.'.
-            -- Se necessário restringir perfeitamente o ESCOPO a "somente cooperativas", 
+            -- Se necessário restringir perfeitamente o ESCOPO a "somente cooperativas",
             -- mantemos os filtros, lembrando que cortará parte do histórico antigo.
             AND tcb = 'b3s'
             AND consolidado_bancario = 'Cooperativa de Crédito Singular.'
     ),
     instituicoes_mais_recentes AS (
         -- Descobre qual é o nome, cidade, UF e região mais recentes para CADA código (PK)
-        SELECT 
+        SELECT
             codigo,
             instituicao AS instituicao_atualizada,
             cidade AS cidade_atualizada,
@@ -82,24 +69,24 @@ def main() -> None:
         FROM base
     ),
     nomes_consolidados AS (
-        -- Mantém apenas a 1ª linha mais recente de cada código 
+        -- Mantém apenas a 1ª linha mais recente de cada código
         -- e calcula se ela deixou de existir/parou de enviar dados (is_descontinuada)
-        SELECT 
+        SELECT
             codigo,
             instituicao_atualizada,
             cidade_atualizada,
             uf_atualizada,
             regiao_atualizada,
-            CASE 
+            CASE
                 -- Se a última data base da cooperativa for menor que a última data do Bacen
                 -- ignora pequenos gaps (buracos de meses) pois pega o MAX absoluto.
-                WHEN max_data_base_instituicao < max_data_base_geral THEN True 
-                ELSE False 
+                WHEN max_data_base_instituicao < max_data_base_geral THEN True
+                ELSE False
             END AS is_descontinuada
         FROM instituicoes_mais_recentes
         WHERE rn = 1
     )
-    SELECT 
+    SELECT
         nc.instituicao_atualizada AS instituicao,
         b.codigo,
         b.conglomerado,
@@ -130,18 +117,18 @@ def main() -> None:
 
     print("Executando query consolidada e extraindo os dados...\n")
     df_resultado = con.execute(query).df()
-    
+
     print(f"Total de registros encontrados: {len(df_resultado)}\n")
-    
+
     if not df_resultado.empty:
         # Mostra as primeiras 5 linhas
         pd.set_option('display.max_columns', None)
         print(df_resultado.head())
-        
+
         # Validando o código específico
         print("\n\nExemplo para cooperativa 71243034:")
         print(df_resultado[df_resultado['codigo'] == 71243034][['instituicao', 'data_base', 'is_descontinuada']].head(5))
-        
+
         # Salva o resultado otimizado no formato Parquet
         output_file = "cooperativas_b3s_resumo.parquet"
         print(f"\nSalvando dados finais consolidados em {output_file}...")
