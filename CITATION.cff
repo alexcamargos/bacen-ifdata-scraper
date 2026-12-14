@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: "Bacen IF.data AutoScraper & Data Manager"
+message: "Se você utilizar este software ou o modelo de dados em relatórios, estudos ou publicações, cite-o conforme os metadados abaixo."
+type: software
+authors:
+  - given-names: "Alexsander Lopes"
+    family-names: "Camargos"
+    email: "alexcamargos@gmail.com"
+repository-code: "https://github.com/alexcamargos/bacen-ifdata-scraper"
+url: "https://github.com/alexcamargos/bacen-ifdata-scraper"
+abstract: >-
+  Pipeline ETL ponta a ponta em Python, DuckDB, Polars e dbt para coleta
+  versionada, normalização, carga e modelagem dimensional (Star Schema e
+  formato longo 2025+) dos relatórios públicos do portal IF.data do Banco
+  Central do Brasil.
+keywords:
+  - banco-central-brasil
+  - ifdata
+  - sistema-financeiro-nacional
+  - dados-abertos
+  - etl
+  - duckdb
+  - dbt
+  - polars
+  - python
+license: MIT
+version: "0.1.0"
+date-released: "2026-11-25"
