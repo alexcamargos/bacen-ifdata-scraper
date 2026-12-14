@@ -1,14 +1,4 @@
-"""Resolve the published IF.data DuckDB release.
-
-Args:
-    None.
-
-Returns:
-    None.
-
-Raises:
-    None.
-"""
+"""Resolve the published IF.data DuckDB release."""
 
 import json
 from dataclasses import dataclass
@@ -28,12 +18,6 @@ class WarehouseRelease:
         silver: Published Silver path.
         gold: Published Gold path.
         model_revision: Fingerprint of the dbt project used to build Gold.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     silver: Path
@@ -59,7 +43,8 @@ def current_release(directory: Path) -> WarehouseRelease | None:
     path = root / CURRENT_RELEASE
     try:
         pointer = retry_file_lock(
-            lambda: path.read_text(encoding='utf-8'), path,
+            lambda: path.read_text(encoding='utf-8'),
+            path,
         )
     except FileNotFoundError:
         return None
@@ -75,7 +60,8 @@ def current_release(directory: Path) -> WarehouseRelease | None:
 
 
 def warehouse_path(
-    layer: str, directory: Path | None = None,
+    layer: str,
+    directory: Path | None = None,
 ) -> Path:
     """Resolve one warehouse for an analytical reader.
 
