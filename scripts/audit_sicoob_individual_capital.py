@@ -82,7 +82,7 @@ def main():
         logger.info(f"Fetching Gold data for SICOOB (Code: {INSTITUTION_ID})...")
 
         report_query = f"""
-            SELECT 
+            SELECT
                 t.data as data_base,
                 i.nome as instituicao,
                 f.*

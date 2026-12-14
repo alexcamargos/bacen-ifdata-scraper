@@ -71,7 +71,7 @@ def main():
         # 1. Get Institution ID and Dates
         logger.info(f"Looking for Gold data for {INSTITUTION_NAME}...")
         meta_query = f"""
-        SELECT 
+        SELECT
             id_instituicao,
             MIN(id_data) as first_date,
             MAX(id_data) as last_date
@@ -82,7 +82,7 @@ def main():
                 SELECT
                     id_instituicao
                 FROM
-                    dim_instituicao 
+                    dim_instituicao
                 WHERE
                     codigo_origem = {INSTITUTION_ID} AND tipo_instituicao = 'Instituicao Individual'
             )
@@ -99,7 +99,7 @@ def main():
 
         # 2. Extract Summary for first and last dates
         report_query = f"""
-            SELECT 
+            SELECT
                 t.data as data_base,
                 i.nome as instituicao,
                 f.ativo_total,

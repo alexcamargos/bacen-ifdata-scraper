@@ -62,7 +62,8 @@ def get_source_data(date_id: int, segment: str) -> dict | None:
                 if not row.empty:
                     logger.debug(f"Found {target_date_str} in {segment}/{file_path.name}")
                     return row.iloc[0].to_dict()
-        except Exception:
+        except (OSError, pd.errors.ParserError, pd.errors.EmptyDataError, KeyError, ValueError) as error:
+            logger.debug(f"Skipping {file_path.name}: {error}")
             continue
 
     return None
@@ -81,7 +82,7 @@ def main():
         logger.info(f"Fetching Gold data for SICREDI (Code: {INST_CODIGO})...")
 
         report_query = f"""
-            SELECT 
+            SELECT
                 t.data as data_base,
                 i.nome as instituicao,
                 f.*

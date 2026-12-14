@@ -4,7 +4,6 @@ import argparse
 import os
 import tempfile
 from pathlib import Path
-from typing import Dict
 
 import duckdb
 from loguru import logger
@@ -13,13 +12,13 @@ from bacen_ifdata.utilities.configurations import Config as Cfg
 from bacen_ifdata.utilities.releases import current_release
 
 
-def get_bronze_row_counts() -> Dict[str, int]:
+def get_bronze_row_counts() -> dict[str, int]:
     """Scans the data/processed directory to count rows in CSV files (Bronze Layer).
 
     Maps folder structure to Silver table names.
 
     Returns:
-        Dict[silver_table_name, row_count]
+        dict[str, int]: Mapping of silver table name to row count.
     """
 
     logger.info("Scanning Bronze Layer (CSVs) for row counts...")
@@ -42,14 +41,12 @@ def get_bronze_row_counts() -> Dict[str, int]:
             file_path = Path(root) / csv_file
             try:
                 # Count lines minus header
-                with open(file_path, 'rb') as file:
+                with file_path.open('rb') as file:
                     lines = sum(1 for _ in file)
                 if lines > 0:
                     total_rows += lines - 1  # Subtract header
-            except IOError as error:
-                logger.error(f"IOError reading {file_path}: {error}")
-            except Exception as error:  # pylint: disable=broad-except
-                logger.error(f"Error reading {file_path}: {error}")
+            except OSError as error:
+                logger.error(f"OSError reading {file_path}: {error}")
 
         counts[table_name] = total_rows
 
@@ -161,10 +158,10 @@ def check_silver_gold_integrity(
         try:
             silver_query = f"""
                 SELECT
-                    SUM(ativo_total) 
+                    SUM(ativo_total)
                 FROM (
-                    SELECT ativo_total 
-                    FROM {segment['silver_table']} 
+                    SELECT ativo_total
+                    FROM {segment['silver_table']}
                     QUALIFY ROW_NUMBER() OVER (PARTITION BY codigo, data_base ORDER BY codigo) = 1
                 )
             """
@@ -175,15 +172,15 @@ def check_silver_gold_integrity(
                 continue
 
             total_silver_assets = row[0]
-        except Exception as e:
-            logger.error(f"Error querying Silver {segment['silver_table']}: {e}")
+        except duckdb.Error as error:
+            logger.error(f"Error querying Silver {segment['silver_table']}: {error}")
             all_passed = False
             continue
 
         # Gold Sum (Target)
         gold_query = f"""
             SELECT
-                SUM(f.ativo_total) 
+                SUM(f.ativo_total)
             FROM
                 fato_balanco_patrimonial f
             WHERE
@@ -389,7 +386,7 @@ def generate_institution_report(
             # For this PoC, we will export the Balance Sheet (Balanco Patrimonial) as it's the core fact we checked.
 
             query = f"""
-                SELECT 
+                SELECT
                     d.ano,
                     d.mes,
                     i.nome as instituicao,
@@ -422,11 +419,7 @@ def generate_institution_report(
 def main() -> None:
     """Run audit checks and optionally generate an institutional report.
 
-    Args:
-        None.
 
-    Returns:
-        None.
 
     Raises:
         duckdb.Error: The selected warehouses cannot be queried.
