@@ -1,81 +1,81 @@
-### General Python ###
-# Byte-compiled / optimized / DLL files
+# Python bytecode and build artifacts
 __pycache__/
 *.py[cod]
 *$py.class
-
-# C extensions
 *.so
-
-# Distribution / packaging
+*.pyd
 .Python
 build/
 dist/
 *.egg-info/
-.installed.cfg
 *.egg
+*.whl
+.installed.cfg
 MANIFEST
 
-# PyInstaller
-*.manifest
-*.spec
-
-# Unit test / coverage reports
+# Testing, coverage, linting, and type checking
 htmlcov/
 .coverage
 .coverage.*
 coverage.xml
-.cache
 *.cover
 *.py,cover
+.cache
 .hypothesis/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
 
-# Translations
+# Profiling and translations
+*.pstats
+*.prof
 *.mo
 *.pot
 
-# Environments
+# Environments and secrets
 .env
+.env.*
+!.env.example
 .venv
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
-
-# Sphinx documentation
-docs/_build/
+*.pem
+*.key
 
 # Jupyter Notebooks
-.ipynb_checkpoints
+.ipynb_checkpoints/
 */.ipynb_checkpoints/*
 
-# Python debug files
-*.pyc
-*.pyo
-*.pyd
+# Project data, scratchpad, databases, and analytical artifacts
+data/
+scratch/
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp
+*.db
+*.sqlite
+*.sqlite3
+*.parquet
+*.log
 
-# Python profiling
-*.pstats
-*.prof
+# dbt artifacts
+target/
+dbt_packages/
+logs/
 
-### IDEs and Editors ###
-# VS Code
+# IDEs and editors
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
 .history/
-
-# PyCharm
 .idea/
-# Uncomment below if you want to keep your code styles and run configurations
-# !.idea/codeStyles
-# !.idea/runConfigurations
-
-# Vim/Gvim
 [._]*.s[a-v][a-z]
 [._]*.sw[a-p]
 [._]s[a-rt-v][a-z]
@@ -83,15 +83,18 @@ docs/_build/
 [._]sw[a-p]
 *.un~
 
-### Operating Systems ###
-# Linux
+# Operating systems
 *~
 .directory
 .Trash-*
 .nfs*
-
-# Windows
-Thumbs.db
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Icon?
+[Tt]humbs.db
 ehthumbs.db
 $RECYCLE.BIN/
 *.stackdump
@@ -102,33 +105,3 @@ $RECYCLE.BIN/
 *.msm
 *.msp
 *.lnk
-
-### Miscellaneous ###
-# Logs and databases
-*.log
-*.sql
-*.sqlite
-
-# OS generated files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-Icon?
-ehthumbs.db
-[Tt]humbs.db
-
-# dbt directories
-target/
-dbt_modules/
-dbt_packages/
-logs/
-
-!src/bacen_ifdata/data_analytics/**/*.sql
-
-# Custom files and directories to ignore
-# Add any additional files and directories you want to ignore in your project.
-
-data/
-scratch/
